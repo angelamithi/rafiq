@@ -107,6 +107,13 @@ def create_app() -> FastAPI:
 
         app.include_router(demo_router)
 
+    from app.privacy_page import router as privacy_router   # public privacy policy (Meta needs it)
+
+    app.include_router(privacy_router)
+    from app.ops.routes import router as ops_router   # 404 unless OPS_PASSWORD is set
+
+    app.include_router(ops_router)
+
     return app
 
 

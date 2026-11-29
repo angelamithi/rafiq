@@ -9,8 +9,8 @@
 		-Server
 	}
 
-	# Only the webhook and health endpoints are public.
-	@public path /webhook/whatsapp /webhook/telegram /health
+	# Only the webhooks, health check and privacy policy are public.
+	@public path /webhook/whatsapp /webhook/telegram /health /privacy /data-deletion
 	handle @public {
 		request_body {
 			max_size 512KB
@@ -24,6 +24,12 @@
 		request_body {
 			max_size 5MB
 		}
+		reverse_proxy web:8000
+	}
+
+	# Team ops page: cost per task, AI budget, errors (only answers when OPS_PASSWORD is set; asks for it).
+	@ops path /ops /ops/api/*
+	handle @ops {
 		reverse_proxy web:8000
 	}
 

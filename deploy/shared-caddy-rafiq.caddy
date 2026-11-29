@@ -1,6 +1,6 @@
 # Add this block to the SHARED Caddyfile (the one used by the shared_caddy
 # container), then reload:  docker exec shared_caddy caddy reload --config /etc/caddy/Caddyfile
-# Same protections as Rafiq's own Caddyfile: only the webhooks, /health and the judges' demo are public.
+# Same protections as Rafiq's own Caddyfile: only the webhooks, /health, /privacy and the judges' demo are public.
 
 rafiq.afrivance.ai {
 	encode gzip
@@ -13,7 +13,7 @@ rafiq.afrivance.ai {
 		-Server
 	}
 
-	@public path /webhook/whatsapp /webhook/telegram /health
+	@public path /webhook/whatsapp /webhook/telegram /health /privacy /data-deletion
 	handle @public {
 		request_body {
 			max_size 512KB
@@ -27,6 +27,12 @@ rafiq.afrivance.ai {
 		request_body {
 			max_size 5MB
 		}
+		reverse_proxy rafiq-web:8000
+	}
+
+	# Team ops page: cost per task, AI budget, errors (only answers when OPS_PASSWORD is set; asks for it).
+	@ops path /ops /ops/api/*
+	handle @ops {
 		reverse_proxy rafiq-web:8000
 	}
 

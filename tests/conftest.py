@@ -34,6 +34,10 @@ TODAY = date(2026, 11, 19)
 @pytest_asyncio.fixture(autouse=True)
 async def fresh_db(tmp_path):
     get_settings.cache_clear()
+    from app.ops import routes as ops_routes, usage as ops_usage
+
+    ops_usage.reset_cache()
+    ops_routes._fails.clear()
     db_session.reset_engine_for_tests(f"sqlite+aiosqlite:///{tmp_path}/test.db")
     await db_session.init_db()
     yield

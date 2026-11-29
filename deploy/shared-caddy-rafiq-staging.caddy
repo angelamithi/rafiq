@@ -1,0 +1,43 @@
+# Staging (test copy) of Rafiq. Added to the SHARED Caddyfile only when you run
+#   python3 scripts/update_shared_caddy.py ~/proxy/Caddyfile --with-staging
+# Needs a DNS A record: staging.rafiq.afrivance.ai -> the VPS. See deploy/STAGING.md.
+
+staging.rafiq.afrivance.ai {
+	encode gzip
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Robots-Tag "noindex, nofollow"
+		X-Content-Type-Options nosniff
+		X-Frame-Options DENY
+		Referrer-Policy no-referrer
+		-Server
+	}
+
+	@public path /webhook/whatsapp /webhook/telegram /health /privacy /data-deletion
+	handle @public {
+		request_body {
+			max_size 512KB
+		}
+		reverse_proxy rafiq-staging-web:8000
+	}
+
+	# Judges' demo (only answers when DEMO_ENABLED=true; needs the demo code). Bigger limit for photo/PDF uploads.
+	@demo path /demo /demo/api/*
+	handle @demo {
+		request_body {
+			max_size 5MB
+		}
+		reverse_proxy rafiq-staging-web:8000
+	}
+
+	# Team ops page: cost per task, AI budget, errors (only answers when OPS_PASSWORD is set; asks for it).
+	@ops path /ops /ops/api/*
+	handle @ops {
+		reverse_proxy rafiq-staging-web:8000
+	}
+
+	handle {
+		respond 404
+	}
+}

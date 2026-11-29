@@ -178,6 +178,34 @@ async def process_message(
     agent_context: dict[str, Any] | None = None,
     relay: Relay | None = None,
 ) -> list[Outgoing]:
+    """Run one incoming message (one task) and log its cost, time and outcome."""
+    from app.ops import usage
+
+    meter, token = usage.start_task(msg.channel)
+    try:
+        return await _process_message(msg, kv=kv, send=send, settings=settings, today=today,
+                                      agent_context=agent_context, relay=relay)
+    except Exception:
+        meter.error = True
+        raise
+    finally:
+        usage.end_task(token)
+        await usage.save_task(meter)
+        from app.ops.alerts import after_task
+
+        await after_task(meter, kv)
+
+
+async def _process_message(
+    msg: Incoming,
+    *,
+    kv: KV,
+    send: Send,
+    settings: Settings | None = None,
+    today: date | None = None,
+    agent_context: dict[str, Any] | None = None,
+    relay: Relay | None = None,
+) -> list[Outgoing]:
     """Run one incoming message through the full pipeline. Returns what was sent."""
     settings = settings or get_settings()
     limiter = Limiter(kv, settings.rate_limit_per_minute, settings.rate_limit_per_day)
@@ -289,11 +317,19 @@ async def process_message(
             result = await build_graph().ainvoke(state, config=config)
         except Exception:
             log.exception("Agent failed")
+            from app.ops.usage import current_task
+
+            if (m := current_task()) is not None:
+                m.error = True
             await session.rollback()
             return await deliver([Outgoing(text=t("error", lang))])
 
         for event, detail in result.get("events", []):
             await repo.audit(session, user.id, event, detail)
+        from app.ops.usage import current_task
+
+        if (m := current_task()) is not None:
+            m.route = result.get("route")
 
         # 5b. Rule Monitor: if an official source for this topic changed and a
         #     person hasn't reviewed it yet, say so (never on safety screens).

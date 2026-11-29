@@ -25,10 +25,14 @@ def _extra(name: str, level: str) -> dict[str, Any]:
     return {}
 
 
-def _build(name: str, *, timeout: int, level: str) -> Any:
+def _build(name: str, *, timeout: int, level: str, purpose: str = "main") -> Any:
     from langchain.chat_models import init_chat_model
 
-    return init_chat_model(name, temperature=0, timeout=timeout, max_retries=1, **_extra(name, level))
+    from app.ops.usage import UsageRecorder
+
+    # Every call is priced and logged, and refused once the daily AI budget is used (callers fall back to rules).
+    return init_chat_model(name, temperature=0, timeout=timeout, max_retries=1,
+                           callbacks=[UsageRecorder(purpose, name)], **_extra(name, level))
 
 
 @lru_cache
@@ -50,7 +54,7 @@ def get_intent_model() -> Any | None:
     if not s.llm_enabled or not s.llm_main_model:
         return None
     try:
-        return _build(s.llm_main_model, timeout=s.intent_timeout_seconds, level=s.intent_thinking_level)
+        return _build(s.llm_main_model, timeout=s.intent_timeout_seconds, level=s.intent_thinking_level, purpose="intent")
     except Exception:
         log.exception("Could not initialise the intent model")
         return None
@@ -66,7 +70,7 @@ def get_doc_model() -> Any | None:
     if not name:
         return None
     try:
-        return _build(name, timeout=s.llm_doc_timeout_seconds, level=s.llm_thinking_level)
+        return _build(name, timeout=s.llm_doc_timeout_seconds, level=s.llm_thinking_level, purpose="doc")
     except Exception:
         log.exception("Could not initialise the document-reading model")
         return None

@@ -6,7 +6,7 @@ from __future__ import annotations
 import uuid
 from datetime import date, datetime, timezone
 
-from sqlalchemy import Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text
+from sqlalchemy import Boolean, Date, DateTime, ForeignKey, Integer, LargeBinary, String, Text
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -224,3 +224,38 @@ class AuditLog(Base):
     event: Mapped[str] = mapped_column(String(48))
     detail: Mapped[str | None] = mapped_column(String(255))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+
+
+class AiUsage(Base):
+    """One AI model call: tokens and cost. No user id, no message text."""
+
+    __tablename__ = "ai_usage"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    purpose: Mapped[str] = mapped_column(String(24))          # main | intent | doc
+    model: Mapped[str] = mapped_column(String(64))
+    tokens_in: Mapped[int] = mapped_column(Integer, default=0)
+    tokens_out: Mapped[int] = mapped_column(Integer, default=0)
+    cost_micro: Mapped[int] = mapped_column(Integer, default=0)   # millionths of a US dollar
+    ok: Mapped[bool] = mapped_column(Boolean, default=True)
+    task_ref: Mapped[str | None] = mapped_column(String(16), index=True)  # random per message; not linkable to a user
+
+
+class TaskLog(Base):
+    """One handled message (a task): which agent, AI calls, cost, time, outcome. Anonymous."""
+
+    __tablename__ = "task_log"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    day: Mapped[date] = mapped_column(Date, index=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=utcnow)
+    task_ref: Mapped[str] = mapped_column(String(16))
+    channel: Mapped[str] = mapped_column(String(16))
+    route: Mapped[str | None] = mapped_column(String(32))
+    ai_calls: Mapped[int] = mapped_column(Integer, default=0)
+    cost_micro: Mapped[int] = mapped_column(Integer, default=0)
+    fallbacks: Mapped[int] = mapped_column(Integer, default=0)   # AI failed or budget reached; rules answered
+    ms: Mapped[int] = mapped_column(Integer, default=0)
+    error: Mapped[bool] = mapped_column(Boolean, default=False)

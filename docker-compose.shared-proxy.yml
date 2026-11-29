@@ -19,7 +19,9 @@ services:
     networks:
       internal: {}
       proxy:
-        aliases: [rafiq-web]         # unique name, so it can't clash with other apps' "web"
+        # Unique name on the shared network so it can't clash with other apps' "web".
+        # Staging sets WEB_ALIAS=rafiq-staging-web so the two copies never share a name.
+        aliases: ["${WEB_ALIAS:-rafiq-web}"]
 
 networks:
   proxy:

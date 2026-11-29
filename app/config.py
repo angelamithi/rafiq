@@ -92,6 +92,15 @@ class Settings(BaseSettings):
     media_max_bytes: int = 10_000_000  # 10 MB
     pdf_max_pages: int = 5
 
+    # --- AI cost and operations ---
+    # Prices in US dollars per million tokens. Set them from Google's Gemini pricing page for your model.
+    llm_price_input_per_million: float = 0.50
+    llm_price_output_per_million: float = 3.00
+    ai_daily_budget_usd: float = 5.0        # whole service; when reached, Rafiq answers with rules only until midnight UTC
+    ops_password: str = ""                  # opens /ops (HTTP Basic, user "ops"); empty = page off
+    ops_alert_telegram_chat_id: str = ""    # Telegram chat for error/budget alerts; empty = ADMIN_TELEGRAM_CHAT_ID
+    ai_failure_alert_threshold: int = 5     # AI failures in a day before an alert
+
     # --- Security ---
     field_encryption_key: str = ""  # Fernet key: python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"
     id_hash_pepper: str = ""        # long random string: python -c "import secrets;print(secrets.token_urlsafe(48))"
@@ -104,6 +113,10 @@ class Settings(BaseSettings):
     # --- Privacy ---
     privacy_policy_version: str = "2026-11-24.3"  # v13: + chats in other languages go to the AI for translation
     data_retention_days_inactive: int = 365
+    # Shown on the public /privacy page (needed for the Meta app to go Live).
+    privacy_operator: str = "Afrivance, the team behind Rafiq"
+    privacy_contact_email: str = ""          # e.g. privacy@afrivance.ai; empty = the page says to message Rafiq
+    privacy_updated: str = "29 November 2026"
 
     @property
     def is_production(self) -> bool:

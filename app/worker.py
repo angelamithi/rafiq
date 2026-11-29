@@ -117,6 +117,10 @@ async def cleanup(ctx: dict[str, Any]) -> None:
             await session.execute(delete(User).where(User.id.in_(stale)))
             session.add(AuditLog(user_ref=None, event="retention_cleanup", detail=f"removed {len(stale)} users"))
         await session.execute(delete(AuditLog).where(AuditLog.created_at < now - AUDIT_RETENTION))
+        from app.db.models import AiUsage, TaskLog   # anonymous cost logs: same 180 days
+
+        await session.execute(delete(AiUsage).where(AiUsage.created_at < now - AUDIT_RETENTION))
+        await session.execute(delete(TaskLog).where(TaskLog.created_at < now - AUDIT_RETENTION))
         await session.commit()
     log.info("Retention cleanup removed %s users", len(stale))
 

@@ -307,6 +307,17 @@ rafiq_sos_alert:   SOS from {{1}} via Rafiq. They say they need help and may be 
 
 Set `WHATSAPP_VAULT_TEMPLATE`, `WHATSAPP_RATE_TEMPLATE` and `WHATSAPP_SOS_TEMPLATE` to the approved names.
 
+## Cost per task, daily AI budget and ops page
+
+- **Every AI call is priced and logged.** A LangChain callback on each Gemini model (`app/ops/usage.py`) records tokens in/out and cost (prices from `LLM_PRICE_INPUT_PER_MILLION` / `LLM_PRICE_OUTPUT_PER_MILLION`) in `ai_usage`.
+- **Every message is one task.** `task_log` keeps the agent that handled it, AI calls, cost, fallbacks, time and whether it failed. Most tasks are answered by rules and cost $0.
+- **Daily budget (`AI_DAILY_BUDGET_USD`, default $5).** When today's spend reaches it, AI calls are refused before they're made and Rafiq answers with rules only until midnight UTC. Workers still get an answer; nothing goes silent.
+- **Alerts.** A failed message, the budget being reached, or AI failures past `AI_FAILURE_ALERT_THRESHOLD` send one alert an hour to the team's Telegram chat (`OPS_ALERT_TELEGRAM_CHAT_ID`, else `ADMIN_TELEGRAM_CHAT_ID`), and always to the log.
+- **`/ops` page** (on only when `OPS_PASSWORD` is set; browser login, user `ops`): tasks today, cost per task, cost per AI task, spend vs budget, rules-only answers, fallbacks, errors, average time, last 7 days, by agent and by AI use. JSON at `/ops/api/summary`.
+- **Privacy:** these tables hold no user id, phone, name or message text; each task has a random reference that can't be linked to a person. Wrong `/ops` passwords are limited per IP, and the password never goes in a URL.
+- **Public privacy policy:** `/privacy` (data deletion instructions at `/privacy#delete`, also `/data-deletion`). Paste the link in the Meta app's settings so it can go Live. Set `PRIVACY_CONTACT_EMAIL` in `.env`.
+- **Staging:** a second, separate copy at `staging.rafiq.afrivance.ai` for testing changes before they reach judges. See `deploy/STAGING.md`.
+
 ## Official Knowledge Base & Rule Monitor
 
 - **One registry of every rule Rafiq relies on** (`app/knowledge/registry.py`): 24 facts, each with its module, official source, check mode and the date it was last verified.
@@ -360,7 +371,7 @@ Also: per-user rate limits, webhook de-duplication, 512 KB body limit, API docs 
 ```bash
 pip install -r requirements-dev.txt
 python3 scripts/chat.py        # chat with Rafiq in your terminal
-python3 -m pytest -q           # 251 tests
+python3 -m pytest -q           # 636 tests
 ```
 
 ## Deploy on the VPS
@@ -383,7 +394,7 @@ Tested target: Ubuntu 22.04/24.04, 2 GB RAM or more.
    `docker compose exec worker python scripts/set_telegram_webhook.py` (the worker, not web: web has no internet access by design).
 5. **WhatsApp:** in the Meta developer dashboard, set the webhook URL to `https://<DOMAIN>/webhook/whatsapp` with your `WHATSAPP_VERIFY_TOKEN`, subscribe to `messages`, fill in the `WHATSAPP_*` values, set `WHATSAPP_ENABLED=true`, then `docker compose up -d`.
 6. **Rule Monitor baseline:** `docker compose exec worker python scripts/rule_monitor.py check`.
-7. **Logs:** `docker compose logs -f web worker`.
+7. **Logs:** `docker compose logs -f web worker`. **Ops page:** set `OPS_PASSWORD`, then open `https://<DOMAIN>/ops` (user `ops`).
 8. Back up `.env` (especially `FIELD_ENCRYPTION_KEY` and `ID_HASH_PEPPER`) somewhere safe. Without them, saved data can't be read.
 
 **Server already has a reverse proxy on ports 80/443** (e.g. a shared Caddy for other apps): don't run Rafiq's own Caddy. Add to `.env`:
