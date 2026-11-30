@@ -127,9 +127,9 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
   <div class="ph"><img src="data:image/png;base64,__ICON__" alt=""><div><b>Rafiq</b><span>Employment protection agent</span></div>
    <button class="reset" id="hi" type="button">Say hi</button></div>
   <div id="log"></div>
-  <form id="bar"><button type="button" class="icon" id="att" title="Send a photo or PDF of a contract or offer">📎</button>
+  <form id="bar"><button type="button" class="icon" id="att" title="Send a photo or PDF. Type your question first and it goes with the file.">📎</button>
    <button type="button" class="icon" id="loc" title="Share a sample location">📍</button>
-   <input id="text" autocomplete="off" placeholder="Type a message…"><button class="btn" id="sendBtn">Send</button>
+   <input id="text" autocomplete="off" placeholder="Type a message… (type a question, then 📎 to send it with a file)"><button class="btn" id="sendBtn">Send</button>
    <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" hidden></form>
   <div class="note">Same agent, security checks and limits as Rafiq on WhatsApp and Telegram</div>
  </div>
@@ -183,7 +183,8 @@ async function post(body,shown){if(busy)return;busy=true;$("sendBtn").disabled=t
 $("bar").onsubmit=e=>{e.preventDefault();const v=$("text").value.trim();if(!v)return;$("text").value="";post({text:v},v)};
 $("att").onclick=()=>$("file").click();
 $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(f.size>3e6){add("That file is over 3 MB.",false);return}
- const rd=new FileReader();rd.onload=()=>post({file_b64:String(rd.result).split(",")[1]},"📎 "+f.name);rd.readAsDataURL(f);$("file").value=""};
+ const cap=$("text").value.trim();$("text").value="";        // anything typed goes with the file, like a WhatsApp caption
+ const rd=new FileReader();rd.onload=()=>post({file_b64:String(rd.result).split(",")[1],text:cap||null},"📎 "+f.name+(cap?"\n"+cap:""));rd.readAsDataURL(f);$("file").value=""};
 $("loc").onclick=()=>post({latitude:25.2048,longitude:55.2708},"📍 Sample location (Dubai)");
 $("hi").onclick=()=>post({text:"hi"},"hi");
 STARTERS.forEach(([l,d,v,flag])=>{const k=document.createElement("button");k.type="button";k.className="scn"+(flag?" flag":"");k.innerHTML="<b>"+esc(l)+"</b><span>"+esc(d)+"</span>";k.onclick=()=>post({text:v},v);$("starters").appendChild(k)});

@@ -232,7 +232,8 @@ async def send(body: Send, request: Request) -> JSONResponse:
             raise HTTPException(400, "Send a photo (JPG/PNG) or PDF under 3 MB")
         await store_media(_store.r, mid, data)
         msg = Incoming(channel="web", external_id=sid, message_id=mid, kind="media",
-                       media_type="document" if mime == "application/pdf" else "image", media_id=mid)
+                       media_type="document" if mime == "application/pdf" else "image", media_id=mid,
+                       text=(body.text or "").strip()[:1000])     # a question typed with the file = its caption
     elif body.latitude is not None and body.longitude is not None:
         msg = Incoming(channel="web", external_id=sid, message_id=mid, kind="location",
                        latitude=round(body.latitude, 5), longitude=round(body.longitude, 5))

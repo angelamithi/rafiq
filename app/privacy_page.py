@@ -44,9 +44,14 @@ government service. For official decisions, contact MOHRE (80084) or the other o
 reminders, documents you choose to save, case notes and complaint drafts, and a trusted contact (who agrees first).</li>
 <li>Your settings: language, reminders and check-ins on or off. For check-ins we save only that they are on, never your answers.</li>
 </ul>"""),
+        ("Our conversation (24 hours)", """
+<p>So Rafiq can follow what you mean ("the offer above", "what I told you earlier"), your last messages and
+Rafiq's replies are kept <b>encrypted for 24 hours</b>, then deleted automatically. Phone numbers, emails and ID,
+passport and card numbers are hidden before they are kept. They are never stored in the database and are only used
+to understand your next message. Send <b>forget this chat</b> to delete them at once.</p>"""),
         ("What we don't save", """
 <ul>
-<li>Your messages, voice notes, and photos or PDFs you don't ask Rafiq to save.</li>
+<li>Your messages after 24 hours, voice notes, and photos or PDFs you don't ask Rafiq to save.</li>
 <li>Your phone number in readable form: we keep a one-way code (hash) to recognise you and an encrypted copy to reply to you.</li>
 </ul>"""),
         ("When AI is used", """
@@ -73,7 +78,8 @@ if UAE or Kenyan law requires it.</p>"""),
 </ul>"""),
         ("How long we keep it", f"""
 <ul>
-<li>Until you delete it, or after <b>{months} months</b> without using Rafiq, when it is deleted automatically.</li>
+<li>Our recent conversation: <b>24 hours</b>, or until you send <b>forget this chat</b>.</li>
+<li>Your saved details: until you delete them, or after <b>{months} months</b> without using Rafiq, when they are deleted automatically.</li>
 <li>If you start but don't finish agreeing to this notice, anything saved is deleted after 7 days.</li>
 <li>Anonymous security and usage records (no message text, no personal details) are deleted after 180 days.</li>
 </ul>"""),
@@ -81,12 +87,13 @@ if UAE or Kenyan law requires it.</p>"""),
 <ul>
 <li><b>See your data:</b> send <b>my data</b> to Rafiq. You get everything saved about you.</li>
 <li><b>Correct it:</b> send <b>profile</b> to change your details.</li>
+<li><b>Forget the conversation:</b> send <b>forget this chat</b>.</li>
 <li><b>Stop:</b> turn reminders and check-ins off at any time, or stop using Rafiq.</li>
 <li><b>Questions or complaints:</b> {_contact()}.</li>
 </ul>"""),
         ("How to delete your data", f"""
 <p id="delete">Send <b>delete</b> (or <b>delete my data</b>) to Rafiq on WhatsApp or Telegram and confirm.
-Everything saved about you (profile, records, documents, cases, reminders, trusted contacts) is deleted straight away
+Everything saved about you (profile, records, documents, cases, reminders, trusted contacts and our recent conversation) is deleted straight away
 and can't be recovered. If you can't use the chat, {_contact()} and we will delete it within 30 days.</p>"""),
         ("Children", "<p>Rafiq is for adults (18 and over). If you think a child has used Rafiq, contact us and we will delete their data.</p>"),
         ("Laws", """<p>We follow the UAE Personal Data Protection Law (Federal Decree-Law No. 45 of 2021) and Kenya's Data Protection Act, 2019.</p>"""),

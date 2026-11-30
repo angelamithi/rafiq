@@ -287,6 +287,8 @@ async def menu(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if onboarding_active:  # finish setting up first; keep the user on track
         return _out(state, ui.text("use_buttons", lang), reprompt(user, config))  # type: ignore[arg-type]
 
+    if action == "privacy":
+        return _out(state, ui.privacy_menu(lang))
     if action == "profile":
         authorize("menu", "get_own_profile")
         return _out(state, ui.profile_view(lang, user))
@@ -334,6 +336,13 @@ async def privacy(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             user.pending_action = None
             return _out(state, ui.text("delete_expired", lang), events=_event(state, "delete_rejected", "bad_or_expired_nonce"))
         return _out(state, ui.text("deleted", lang), delete_user=True, events=_event(state, "data_deleted"))
+
+    if bid == "privacy:forget" or cmd == "forget_chat":
+        from app.memory import convo
+
+        await convo.forget(ctx(config).get("kv"), user.id)
+        return _out(state, ui.text("chat_forgotten", lang), ui.main_menu(lang), forget_chat=True,
+                    events=_event(state, "chat_forgotten"))
 
     if bid == "privacy:delete" or cmd == "delete":
         nonce = new_nonce()

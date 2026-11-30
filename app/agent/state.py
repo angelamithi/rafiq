@@ -17,6 +17,7 @@ class AgentState(TypedDict, total=False):
     route: str                # onboarding | menu | privacy | fallback | job_safety | stay_legal | departure | arrival | pay | social | money | help
     replies: list[Outgoing]
     delete_user: bool         # set by the privacy node after a confirmed delete
+    forget_chat: bool
     reconsent: bool           # privacy notice changed; show the "updated" consent screen
     content_guard: Any        # injection scan of a pasted document (job offer), never blocks
     inferred_topic: str       # set when the AI (not the rules) picked the topic

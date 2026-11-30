@@ -36,17 +36,16 @@ S: dict[str, dict[str, str]] = {
     "consent_more": {
         "en": (
             "More detail 🔒\n\n"
-            "• *What I save:* name (optional), home country, journey stage, visa type and expiry, work sector. If you use them: "
-            "travel or arrival date, checklist ticks, salary record, check-ins on/off (never your answers), and for tasks: "
-            "employer, job start, salary and pay received, savings goals, budget, career plan, reminders, documents you save, case notes, "
-            "a trusted contact (they agree first).\n"
-            "• *Not saved:* your messages, voice notes, or photos you don't save.\n"
-            "• *Job offers, voice notes, messages I don't understand or in other languages:* used to help you, then not kept. They may go to "
-            "Google Gemini. Phone numbers and emails are removed from text; photos, PDFs and voice notes go as they are, "
-            "so cover ID numbers.\n"
+            "• *What I save:* name (optional), work, home country, salary, and if you add them: visa and arrival dates, pay records, "
+            "employer, job start, reminders, cases, documents you save, a trusted contact (they agree first).\n"
+            "• *Our chat:* your last messages and my replies are kept encrypted for *24 hours* so I can follow what you mean, "
+            "then deleted. Type *forget this chat* to delete them now. Phone and ID numbers are hidden.\n"
+            "• *Not kept:* photos, PDFs and voice notes, unless you save a document.\n"
+            "• *AI:* job offers, documents, voice notes, messages I don't understand or in other languages may go to Google Gemini. "
+            "Phone numbers and emails are removed from text; photos, PDFs and voice notes go as they are, so cover ID numbers.\n"
             "• *Who sees it:* only you and Rafiq. Never sold or shared.\n"
             "• *How long:* until you delete it, or {months} months without using Rafiq.\n"
-            "• *Laws:* UAE Personal Data Protection Law, and Kenya's Data Protection Act.\n\n"
+            "• *Laws:* UAE Personal Data Protection Law, Kenya's Data Protection Act.\n\n"
             "Do you agree?"
         ),
     },
@@ -150,7 +149,9 @@ S: dict[str, dict[str, str]] = {
     "paused": {"en": "Reminders paused 🔕 I won't message you unless you write first. Type *start* to turn them back on."},
     "resumed": {"en": "Reminders are back on 🔔"},
     # ------------------------------------------------------------------ privacy
-    "privacy_menu": {"en": "Privacy & your data 🔒\nYour details are encrypted and belong to you. What would you like to do?"},
+    "privacy_menu": {"en": "Privacy & your data 🔒\nYour details are encrypted and belong to you. Our chat is kept for 24 hours only, so I can follow what you mean. What would you like to do?"},
+    "chat_forgotten": {"en": "🧹 Done. I've forgotten our recent chat. Your saved details (like your name and salary) are still here; type *delete my data* to remove those too."},
+    "btn_forget_chat": {"en": "Forget this chat"},
     "export": {"en": "Here is everything I have saved about you:\n\n{data}\n\nI don't keep your messages, photos or voice notes."},
     "delete_confirm": {"en": "⚠️ This will permanently delete everything I've saved about you. It can't be undone.\n\nAre you sure?"},
     "deleted": {"en": "Done. I've deleted all your data. 👋\nIf you ever need me again, just send *hi*."},

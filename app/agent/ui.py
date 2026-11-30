@@ -187,8 +187,8 @@ def privacy_menu(lang: str | None) -> Outgoing:
         text=t("privacy_menu", lang),
         buttons=[
             Button(id="privacy:export", title=t("btn_see_data", lang)),
+            Button(id="privacy:forget", title=t("btn_forget_chat", lang)),
             Button(id="privacy:delete", title=t("btn_delete_data", lang)),
-            Button(id="menu:main", title=t("btn_menu", lang)),
         ],
     )
 

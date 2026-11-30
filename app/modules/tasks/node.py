@@ -714,18 +714,9 @@ async def _contract_gap(state: AgentState, config: RunnableConfig) -> dict[str, 
     if offer is None or contract is None:
         return _out(state, Outgoing(text=t("gap_need", lang), buttons=[compare, *_back(lang)][:3]),
                     events=_events(state, ("contract_gap", "need_amounts")))
-    if contract >= offer:
-        return _out(state, Outgoing(text=t("gap_same", lang, offer=f"{offer:,}", contract=f"{contract:,}"),
-                                    buttons=[compare, *_back(lang)][:3]), events=_events(state, ("contract_gap", "ok")))
     authorize("tasks.employment", "update_own_toolkit")
-    repo.update_toolkit(user, contract_gap={"offer": offer, "contract": contract})    # pre-fills the complaint
-    home = t("gap_home_ke", lang) if (user.home_country or "").lower() in ("kenya", "ke") else ""
-    return _out(state,
-                Outgoing(text=t("gap_worse", lang, offer=f"{offer:,}", contract=f"{contract:,}", diff=f"{offer - contract:,}",
-                                year=f"{(offer - contract) * 12:,}")),
-                Outgoing(text=t("gap_steps", lang, home=home),
-                         buttons=[compare, _b("pay:c:contract", "btn_gap_complaint", lang), _b("case:legal", "btn_gap_legal", lang)]),
-                events=_events(state, ("contract_gap", "worse")))
+    msgs = mm.gap_messages(user, offer, contract, lang)
+    return _out(state, *msgs, events=_events(state, ("contract_gap", "ok" if contract >= offer else "worse")))
 
 
 async def _contract_start(state: AgentState, session: Any, config: RunnableConfig | None = None) -> dict[str, Any]:

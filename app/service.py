@@ -373,6 +373,16 @@ async def _process_message(
                 await repo.audit(session, user.id, "output_guard_relay", ",".join(sorted(set(why)))[:255])
             outbox.append((item["channel"], item["to"], safe_out[0], item.get("template"), bool(item.get("is_sos"))))
 
+        # 6c. 24-hour conversation memory (encrypted, masked, cache only), so follow-ups make sense.
+        from app.memory import convo
+
+        if result.get("delete_user"):
+            await convo.forget(kv, user.id)
+        elif user.consent_status == "granted" and not result.get("forget_chat"):
+            said = text if text and msg.kind in ("text", "media") and msg.media_type in (None, "audio", "voice") \
+                else convo.label_for(msg)
+            await convo.add_turn(kv, user.id, said, [r.text for r in replies])
+
         if result.get("delete_user"):
             await repo.delete_user(session, user)
         await session.commit()

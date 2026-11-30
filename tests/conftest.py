@@ -82,8 +82,8 @@ class Chat:
     async def tap(self, button_id: str) -> list[Outgoing]:
         return await self._go(kind="button", button_id=button_id)
 
-    async def media(self, media_type: str = "image", media_id: str = "media-1") -> list[Outgoing]:
-        return await self._go(kind="media", media_type=media_type, media_id=media_id)
+    async def media(self, media_type: str = "image", media_id: str = "media-1", caption: str = "") -> list[Outgoing]:
+        return await self._go(kind="media", media_type=media_type, media_id=media_id, text=caption)
 
     async def location(self, lat: float, lon: float) -> list[Outgoing]:
         return await self._go(kind="location", latitude=lat, longitude=lon)

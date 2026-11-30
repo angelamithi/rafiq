@@ -27,6 +27,7 @@ from app.modules.pay.node import pay
 from app.modules.social.node import crisis_intent, social
 from app.modules.job_safety.rules import looks_like_offer, vague_offer
 from app.modules.tasks.mismatch import looks_like_mismatch
+from app.modules.job_safety.verdict import asks_about_previous_offer
 from app.modules.stay_legal.node import legal_intent, stay_legal
 from app.modules.career.node import career
 from app.modules.cases.node import cases
@@ -51,6 +52,9 @@ COMMANDS: dict[str, set[str]] = {
     "profile": {"profile", "my profile", "my details", "my info", "my information", "my settings", "settings",
                 "account", "my account", "personal details", "my personal details"},
     "privacy": {"privacy"},
+    "forget_chat": {"forget this chat", "forget our chat", "forget the chat", "forget this conversation",
+                    "forget our conversation", "clear chat", "clear the chat", "clear history", "clear my history",
+                    "delete chat", "delete this chat", "delete chat history", "forget what i said", "forget everything i said"},
     "export": {"my data", "see my data", "export", "show my data"},
     "delete": {"delete", "delete my data", "delete account", "erase my data", "delete me"},
     "job": {"check offer", "check an offer", "check job", "check a job", "job offer", "check job offer", "check a job offer",
@@ -185,7 +189,7 @@ _LOOKUP = {phrase: cmd for cmd, phrases in COMMANDS.items() for phrase in phrase
 for _key, _phrases in ARRIVAL_TOPICS.items():
     for _p in _phrases:
         _LOOKUP.setdefault(_p, f"arrive_topic:{_key}")
-PRIVACY_COMMANDS = {"privacy", "export", "delete"}
+PRIVACY_COMMANDS = {"privacy", "export", "delete", "forget_chat"}
 ALWAYS_AVAILABLE = {"help"} | PRIVACY_COMMANDS  # work even in the middle of setup
 LEGAL_COMMANDS = {"legal", "visa", "medicine_prompt", "work", "post", "rules"}
 PLAN_COMMANDS = {"plan", "plan_date"}
@@ -326,6 +330,10 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         if not user.step.startswith("task:contract") and looks_like_mismatch(state.get("text", "")):
             user.step = "ready"
             return {"command": "contract_gap", "route": "tasks"}
+        # "Is the above offer genuine or a scam?": about the offer she just sent.
+        if asks_about_previous_offer(state.get("text", "")) and not looks_like_offer(state.get("text", "")):
+            user.step = "ready"
+            return {"command": "offer_followup", "route": "job_safety"}
 
     # Someone accepting a trusted-contact invite (often new to Rafiq), or removing themselves.
     if msg.kind == "text" and JOIN_RE.match(state.get("text", "")):

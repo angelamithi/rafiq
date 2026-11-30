@@ -113,3 +113,21 @@ async def last_offer(kv: Any, user_id: str) -> dict | None:
     except (TypeError, ValueError):
         return None
     return d if isinstance(d, dict) and d.get("salary") else None
+
+
+def gap_messages(user: Any, offer: int, contract: int, lang: str | None) -> list:
+    """The answer to 'my offer says X but my contract says Y' (also used for a captioned photo)."""
+    from app.channels.base import Button, Outgoing
+    from app.db import repo
+
+    compare = Button(id="task:contract", title=t("btn_gap_compare", lang))
+    if contract >= offer:
+        return [Outgoing(text=t("gap_same", lang, offer=f"{offer:,}", contract=f"{contract:,}"),
+                         buttons=[compare, Button(id="menu:main", title=t("btn_menu", lang))])]
+    repo.update_toolkit(user, contract_gap={"offer": offer, "contract": contract})    # pre-fills the complaint
+    home = t("gap_home_ke", lang) if (user.home_country or "").lower() in ("kenya", "ke") else ""
+    return [Outgoing(text=t("gap_worse", lang, offer=f"{offer:,}", contract=f"{contract:,}", diff=f"{offer - contract:,}",
+                            year=f"{(offer - contract) * 12:,}")),
+            Outgoing(text=t("gap_steps", lang, home=home),
+                     buttons=[compare, Button(id="pay:c:contract", title=t("btn_gap_complaint", lang)),
+                              Button(id="case:legal", title=t("btn_gap_legal", lang))])]

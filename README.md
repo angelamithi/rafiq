@@ -309,6 +309,15 @@ rafiq_sos_alert:   SOS from {{1}} via Rafiq. They say they need help and may be 
 
 Set `WHATSAPP_VAULT_TEMPLATE`, `WHATSAPP_RATE_TEMPLATE` and `WHATSAPP_SOS_TEMPLATE` to the approved names.
 
+## Conversation memory (24 hours)
+
+Rafiq follows a conversation the way a person would: "is the above offer genuine?", "and what about my contract?".
+- Her last 20 messages and Rafiq's replies are kept **encrypted, in the cache only (never the database), for 24 hours** after her last message, then expire automatically (`app/memory/convo.py`).
+- Phone numbers, emails, ID, passport and card numbers are masked before saving. Photos, PDFs and voice-note audio are never kept: only "[sent a PDF]".
+- The recent turns are given to the topic-picking AI as **untrusted background**, so "it" and "the above" make sense. Answers still come from Rafiq's checked rules.
+- **"forget this chat"** (or Privacy → Forget this chat) deletes it at once; **"delete my data"** deletes it with everything else.
+- The privacy notice (v2026-11-30.1) and `/privacy` say so; everyone is asked to agree again.
+
 ## Cost per task, daily AI budget and ops page
 
 - **Every AI call is priced and logged.** A LangChain callback on each Gemini model (`app/ops/usage.py`) records tokens in/out and cost (prices from `LLM_PRICE_INPUT_PER_MILLION` / `LLM_PRICE_OUTPUT_PER_MILLION`) in `ai_usage`.

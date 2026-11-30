@@ -111,12 +111,12 @@ class Settings(BaseSettings):
     guard_cooldown_minutes: int = 30
 
     # --- Privacy ---
-    privacy_policy_version: str = "2026-11-24.3"  # v13: + chats in other languages go to the AI for translation
+    privacy_policy_version: str = "2026-11-30.1"  # v14: + 24-hour encrypted chat memory
     data_retention_days_inactive: int = 365
     # Shown on the public /privacy page (needed for the Meta app to go Live).
     privacy_operator: str = "the Afrivance AI team"
     privacy_contact_email: str = ""          # e.g. privacy@afrivance.ai; empty = the page says to message Rafiq
-    privacy_updated: str = "29 November 2026"
+    privacy_updated: str = "30 November 2026"
 
     @property
     def is_production(self) -> bool:

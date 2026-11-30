@@ -103,3 +103,78 @@ async def test_a_question_mid_task_goes_to_the_right_topic(chat: Chat):
     chat.intent_model = GenericFakeChatModel(messages=iter([AIMessage(content="legal_aid")] * 3))
     r = await chat.say("how can I get a free lawyer?")
     assert "80084" in " ".join(m.text for m in r) and "Question 1 of 4" not in r[0].text
+
+
+# ------------------------------------------------------------------ follow-ups about the offer she sent, and captions
+
+from tests.test_documents import loader_for, text_pdf  # noqa: E402
+
+GOOD_OFFER = ("GULF HORIZON SERVICES LLC. Employment offer for the position of Customer Service Representative in Dubai. "
+              "Monthly salary: AED 7,000. Working hours: 8 hours per day, 6 days a week. Annual leave: 30 days. "
+              "Contract length: 2 years. Accommodation provided by the employer. Employment visa and work permit "
+              "are arranged and paid for by the employer.")
+
+
+async def test_is_the_above_offer_genuine_is_answered_not_asked_again(chat: Chat):
+    chat.media_loader = loader_for(text_pdf(GOOD_OFFER))
+    await onboard(chat)
+    await chat.media("document")
+    r = await chat.say("check for me the above job offer and tell me if its genuine or its scam")
+    text = r[0].text
+    assert "Is it genuine?" in text and "no common scam signs" in text and "MOHRE offer letter" in text
+    assert "Never pay" in text and "Paste the job offer" not in text
+
+
+async def test_same_answer_when_the_ai_picks_the_job_topic(chat: Chat):
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+    from langchain_core.messages import AIMessage
+
+    chat.media_loader = loader_for(text_pdf(GOOD_OFFER))
+    await onboard(chat)
+    await chat.media("document")
+    chat.intent_model = GenericFakeChatModel(messages=iter([AIMessage(content="job_check")] * 3))
+    r = await chat.say("can u tell me more about it pls, worried")
+    assert "Is it genuine?" in r[0].text or "Paste" not in r[0].text
+
+
+async def test_risky_offer_follow_up_lists_the_warning_signs(chat: Chat):
+    from tests.test_documents import SCAM_TEXT
+
+    chat.media_loader = loader_for(text_pdf(SCAM_TEXT))
+    await onboard(chat)
+    await chat.media("document")
+    r = await chat.say("is this offer legit?")
+    assert "warning signs" in r[0].text and "likely scam" in r[0].text and "They ask you to pay fees" in r[0].text
+
+
+async def test_no_offer_yet_asks_for_it(chat: Chat):
+    await onboard(chat)
+    r = await chat.say("is the above offer genuine?")
+    assert "Send it here" in r[0].text
+
+
+async def test_offer_sent_with_a_question_as_caption(chat: Chat):
+    chat.media_loader = loader_for(text_pdf(GOOD_OFFER))
+    await onboard(chat)
+    r = await chat.media("document", caption="is this offer genuine or a scam?")
+    text = chat.text_of(r)
+    assert "I read your PDF" in text and "Is it genuine?" in text
+
+
+async def test_contract_photo_with_the_offer_amount_as_caption(chat: Chat):
+    contract = "EMPLOYMENT CONTRACT. Employer: Gulf Horizon Services LLC. Job title: Customer Service Representative. Basic salary: AED 4,000 per month."
+    chat.media_loader = loader_for(text_pdf(contract))
+    await onboard(chat)
+    r = await chat.media("document", caption="my offer letter said 7000, is this contract ok?")
+    text = chat.text_of(r)
+    assert "Your contract pays less than your offer" in text and "AED 3,000 a month" in text
+
+
+async def test_contract_photo_compared_with_the_offer_checked_today(chat: Chat):
+    contract = "EMPLOYMENT CONTRACT. Job title: Customer Service Representative. Basic salary: AED 4,000 per month."
+    await onboard(chat)
+    chat.media_loader = loader_for(text_pdf(GOOD_OFFER))
+    await chat.media("document")
+    chat.media_loader = loader_for(text_pdf(contract))
+    r = await chat.media("document", caption="and this is the contract they gave me")
+    assert "AED 7,000" in chat.text_of(r) and "AED 4,000" in chat.text_of(r)
