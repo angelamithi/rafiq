@@ -114,7 +114,7 @@ class Settings(BaseSettings):
     privacy_policy_version: str = "2026-11-24.3"  # v13: + chats in other languages go to the AI for translation
     data_retention_days_inactive: int = 365
     # Shown on the public /privacy page (needed for the Meta app to go Live).
-    privacy_operator: str = "Afrivance, the team behind Rafiq"
+    privacy_operator: str = "the Afrivance AI team"
     privacy_contact_email: str = ""          # e.g. privacy@afrivance.ai; empty = the page says to message Rafiq
     privacy_updated: str = "29 November 2026"
 

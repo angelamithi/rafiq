@@ -5,6 +5,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import logging
+import re
 from typing import Any
 
 import httpx
@@ -140,7 +141,7 @@ class WhatsAppClient:
         r = await self.http.post(url, headers=self.headers, data={"messaging_product": "whatsapp", "type": mime},
                                  files={"file": (filename, data, mime)})
         if r.status_code >= 400:
-            log.error("WhatsApp media upload failed: status=%s", r.status_code)
+            log.error("WhatsApp media upload failed: status=%s %s", r.status_code, meta_error(r))
             r.raise_for_status()
         return str(r.json()["id"])
 
@@ -152,8 +153,8 @@ class WhatsAppClient:
             return
         r = await self.http.post(self.url, json=to_payload(to, msg), headers=self.headers)
         if r.status_code >= 400:
-            # Never log the full response body: it can echo the recipient's number.
-            log.error("WhatsApp send failed: status=%s", r.status_code)
+            # Only Meta's error code and reason (numbers masked), never the full body.
+            log.error("WhatsApp send failed: status=%s %s", r.status_code, meta_error(r))
             r.raise_for_status()
 
 
@@ -168,9 +169,20 @@ class WhatsAppClient:
         payload = {"messaging_product": "whatsapp", "recipient_type": "individual", "to": to, "type": kind, kind: body}
         r = await self.http.post(self.url, json=payload, headers=self.headers)
         if r.status_code >= 400:
-            log.error("WhatsApp file send failed: status=%s", r.status_code)
+            log.error("WhatsApp file send failed: status=%s %s", r.status_code, meta_error(r))
             r.raise_for_status()
 
+
+
+def meta_error(r: Any) -> str:
+    """Meta's error code and reason, for the log. Long digit runs (phone numbers, ids) are masked."""
+    try:
+        e = (r.json() or {}).get("error") or {}
+    except Exception:
+        return "no error details"
+    msg = str(e.get("error_data", {}).get("details") or e.get("message") or "")[:200]
+    msg = re.sub(r"\d{6,}", "[number]", msg)
+    return f"code={e.get('code')} subcode={e.get('error_subcode')} type={e.get('type')} reason={msg!r}"
 
 def template_payload(to: str, name: str, language: str, params: list[str]) -> dict[str, Any]:
     return {
@@ -188,5 +200,5 @@ def template_payload(to: str, name: str, language: str, params: list[str]) -> di
 async def send_template(client: "WhatsAppClient", to: str, name: str, language: str, params: list[str]) -> None:
     r = await client.http.post(client.url, json=template_payload(to, name, language, params), headers=client.headers)
     if r.status_code >= 400:
-        log.error("WhatsApp template send failed: status=%s", r.status_code)
+        log.error("WhatsApp template send failed: status=%s %s", r.status_code, meta_error(r))
         r.raise_for_status()
