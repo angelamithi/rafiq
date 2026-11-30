@@ -26,7 +26,7 @@ S: dict[str, dict[str, str]] = {
     "consent": {
         "en": (
             "Before we start, a quick note on privacy 🔒\n\n"
-            "• I only save what you tell me here, to help you (like your visa expiry date for reminders).\n"
+            "• I only save what you tell me here, to help you.\n"
             "• Your details are encrypted. I will never sell or share them.\n"
             "• I give guidance, not legal advice.\n"
             "• You can see or delete your data anytime: type *my data* or *delete*.\n\n"
