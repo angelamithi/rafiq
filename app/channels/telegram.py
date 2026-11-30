@@ -63,12 +63,15 @@ def parse_update(update: dict[str, Any]) -> list[Incoming]:
 
 
 _BOLD = re.compile(r"\*([^*\n]{1,300}?)\*")
+# WhatsApp-style _italic_: only at word edges, so links and names with underscores stay as they are.
+_ITALIC = re.compile(r"(?<![\w/])_([^_\n]{1,500}?)_(?!\w)")
 
 
 def to_telegram_html(text: str) -> str:
-    """Rafiq writes WhatsApp-style *bold*. Telegram needs HTML: escape everything,
-    then turn *bold* into <b>bold</b>. Nothing else is interpreted."""
-    return _BOLD.sub(r"<b>\1</b>", html.escape(text, quote=False))
+    """Rafiq writes WhatsApp-style *bold* and _italic_. Telegram needs HTML: escape everything,
+    then turn them into <b>/<i>. Nothing else is interpreted."""
+    out = _BOLD.sub(r"<b>\1</b>", html.escape(text, quote=False))
+    return _ITALIC.sub(r"<i>\1</i>", out)
 
 
 def to_payload(chat_id: str, msg: Outgoing) -> dict[str, Any]:

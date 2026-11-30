@@ -154,7 +154,7 @@ const STARTERS=[
  ["Do it for me","Letters, reminders and case files","do it for me"]];
 const $=id=>document.getElementById(id);let busy=false;
 function esc(s){return s.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
-function fmt(s){let h=esc(s).replace(/\*([^*\n]{1,300}?)\*/g,"<b>$1</b>");
+function fmt(s){let h=esc(s).replace(/\*([^*\n]{1,300}?)\*/g,"<b>$1</b>").replace(/(^|[^\w\/])_([^_\n]{1,500}?)_(?!\w)/g,"$1<i>$2</i>");
  return h.replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)}
 function scroll(){$("log").scrollTop=1e9}
 function add(html,me){const r=document.createElement("div");r.className="row"+(me?" me":"");const b=document.createElement("div");b.className="bubble";b.innerHTML=html;r.appendChild(b);$("log").appendChild(r);scroll();return b}

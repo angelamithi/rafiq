@@ -279,3 +279,14 @@ async def test_demo_wait_treats_a_finished_job_as_done():
     t = time.monotonic()
     await _wait(Job([JobStatus.queued]), timeout=0.5)     # gives up instead of hanging
     assert time.monotonic() - t < 2
+
+
+def test_italic_is_rendered_not_shown_as_underscores():
+    from app.channels.telegram import to_telegram_html
+
+    out = to_telegram_html("_Question 1 of 4_\nLink https://x.com/a_b_c stays. *Bold* <b>")
+    assert "<i>Question 1 of 4</i>" in out and "https://x.com/a_b_c" in out and "<b>Bold</b>" in out
+    assert "&lt;b&gt;" in out                                  # user text is still escaped
+    from app.demo.page import PAGE
+
+    assert "<i>$2</i>" in PAGE                                 # the web demo renders _italic_ too
