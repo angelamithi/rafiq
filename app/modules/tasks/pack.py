@@ -121,7 +121,7 @@ def summary(f: PackFacts, today: date, lang: str | None) -> dict[str, str]:
     }
 
 
-def build(f: PackFacts, today: date, lang: str | None) -> bytes:
+def build(f: PackFacts, today: date, lang: str | None, employer_letter: str | None = None) -> bytes:
     s = summary(f, today, lang)
     status = {"unpaid": t("pack_status_unpaid", lang), "part": t("pack_status_part", lang),
               "paid": t("pack_status_paid", lang)}
@@ -148,7 +148,7 @@ def build(f: PackFacts, today: date, lang: str | None) -> bytes:
         ["Months with an unknown amount", ", ".join(month_label(k) for k in f.log if f.owed(k) is None) or "-"],
         ["End-of-service gratuity (if the job ends)", s["gratuity"]],
     ]
-    letter = t("pack_letter", lang, name=f.name, employer=f.employer, start=start, salary=f"{f.salary:,}",
+    letter = t("pack_letter", lang, name=f.name, employer=f.employer, start=start if f.start else "[start month]", salary=f"{f.salary:,}",
                months=s["months_text"], owed=s["owed"], date=fmt_date(today, lang))
     rights = t("pack_rights_domestic" if f.domestic else "pack_rights_private", lang, checked=CHECKED_ON)
     sections = [
@@ -158,7 +158,9 @@ def build(f: PackFacts, today: date, lang: str | None) -> bytes:
         Section(t("pack_h_owed", lang), table=owed),
         Section(t("pack_h_rights", lang), [rights]),
         Section(t("pack_h_next", lang), [t("pack_next", lang)]),
-        Section(t("pack_h_letter", lang), [letter], page_break_before=True),
     ]
+    if employer_letter:
+        sections.append(Section(t("pack_h_emp_letter", lang), [t("pack_emp_note", lang), employer_letter], page_break_before=True))
+    sections.append(Section(t("pack_h_letter", lang), [letter], page_break_before=True))
     return build_pdf(t("pack_title", lang), t("pack_subtitle", lang, date=fmt_date(today, lang)), sections,
                      t("pack_footer", lang))

@@ -115,7 +115,9 @@ STRINGS: dict[str, dict[str, str]] = {
     "pack_h_owed": {"en": "3. Amount owed (estimate)"},
     "pack_h_rights": {"en": "4. The rules that apply"},
     "pack_h_next": {"en": "5. What to do next"},
-    "pack_h_letter": {"en": "6. Complaint letter"},
+    "pack_h_letter": {"en": "7. Complaint letter to MOHRE (step 2)"},
+    "pack_h_emp_letter": {"en": "6. Letter to your employer (step 1)"},
+    "pack_emp_note": {"en": "Send this first if it is safe. Keep a copy: send it by WhatsApp or email, or ask your employer to sign and date your copy."},
     "pack_rights_private": {"en": (
         "UAE Labour Law (Federal Decree-Law No. 33 of 2021): wages must be paid on time through the Wage Protection "
         "System. Since 1 June 2026, a month's salary is due on the 1st of the next month and any later payment counts "
@@ -129,8 +131,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "Source: MOHRE, mohre.gov.ae (checked {checked})."
     )},
     "pack_next": {"en": (
-        "1. Talk to the employer in writing first if it is safe, and keep a copy.\n"
-        "2. File a complaint: MOHRE app or website, or call 80084. Domestic workers can also go to a Tadbeer centre.\n"
+        "1. Talk to the employer in writing first if it is safe, and keep a copy. A ready letter is in section 6.\n"
+        "2. If they don't pay, file a complaint: MOHRE app or website, or call 80084 (letter in section 7). Domestic workers can also go to a Tadbeer centre.\n"
         "3. Bring: this record, your contract, Emirates ID or passport copy, payslips, bank statements, messages.\n"
         "4. If the case is not settled, MOHRE refers it to the Labour Court. Filing is free for most workers' claims.\n"
         "5. Filing a complaint is your legal right, and your employer is not allowed to keep your passport."

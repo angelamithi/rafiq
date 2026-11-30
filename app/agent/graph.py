@@ -44,6 +44,9 @@ from app.agent.state import AgentState, ctx
 COMMANDS: dict[str, set[str]] = {
     "menu": {"menu", "main menu", "home", "options", "0"},
     "help": {"help", "emergency", "help me"},
+    "employer_letter": {"letter to employer", "letter to my employer", "write to my employer", "write to employer",
+                        "letter to boss", "letter to my boss", "ask employer for salary", "ask my employer for my salary",
+                        "employer letter"},
     "profile": {"profile", "my profile", "my details", "my info", "my information", "my settings", "settings",
                 "account", "my account", "personal details", "my personal details"},
     "privacy": {"privacy"},
@@ -201,7 +204,7 @@ TASK_COMMANDS = {"tasks", "pack", "vault", "sos_menu", "sos", "rate", "forms", "
 HELP_COMMANDS = {"help", "embassy", "lost_passport", "report_crime", "police_trouble", "numbers", "unsafe"}
 MONEY_COMMANDS = {"money", "send_money", "compare_costs", "budget", "loans", "money_scams", "rent_account"}
 PAY_COMMANDS = {"pay", "salary_watch", "salary_late", "pay_paid", "pay_part", "pay_unpaid", "complaint", "gratuity",
-                "work_hours", "salary_gaps", "payslip", "overtime_calc"}
+                "work_hours", "salary_gaps", "payslip", "overtime_calc", "employer_letter"}
 
 
 def _is_arrival(command: str | None) -> bool:

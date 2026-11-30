@@ -163,6 +163,8 @@ STRINGS: dict[str, dict[str, str]] = {
             "Thank you."
         ),
     },
+    "pay_c_emp": {"en": "Letter to employer"},
+    "pay_c_emp_d": {"en": "Step 1: ask for unpaid salary in writing"},
     "pay_d_unpaid_subject": {"en": "unpaid salary"},
     "pay_d_unpaid": {"en": "My salary has not been paid in full for: {months}. The amount owed is about AED [amount]. I asked my employer on [date] and have not been paid."},
     "pay_d_unpaid_none": {"en": "My salary has not been paid for [month(s)]. The amount owed is about AED [amount]. I asked my employer on [date] and have not been paid."},

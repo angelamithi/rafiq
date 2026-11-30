@@ -139,6 +139,8 @@ INTENTS: dict[str, Intent] = {
     "health": Intent("health", "health", "health care", "feeling sick, need a doctor, clinic, hospital, insurance card, medical bill"),
     "career": Intent("career", "career", "your career", "better job, promotion, learn new skills, CV, job interview, change employer"),
     "find_services": Intent("services", "services", "trusted services", "where to get help, which office, find a service or agency"),
+    "employer_letter": Intent("pay", "employer_letter", "a letter to your employer",
+                              "write to the employer or boss asking for unpaid or missing salary, talk to employer in writing first"),
     "my_details": Intent("menu", "profile", "your details",
                          "see, change, edit, correct or update my own saved details: name, salary, type of work, home country, visa, profile, settings"),
     "contract_check": Intent("tasks", "contract", "the contract switch check",

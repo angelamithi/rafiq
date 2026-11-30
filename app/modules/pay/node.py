@@ -9,7 +9,7 @@ template plus the user's own salary record; Rafiq never sends them anywhere
 from __future__ import annotations
 
 import re
-from datetime import date
+from datetime import date, timedelta
 from typing import Any
 
 from langchain_core.runnables import RunnableConfig
@@ -17,9 +17,10 @@ from langchain_core.runnables import RunnableConfig
 from app.agent.state import AgentState, ctx
 from app.channels.base import Button, ListMenu, ListRow, Outgoing
 from app.db import repo
-from app.i18n import MONTHS, t
+from app.i18n import MONTHS, fmt_date, t
 from app.modules.pay import amounts as am
 from app.modules.pay import guided
+from app.modules.pay import letters
 from app.modules.pay import overtime as ot
 from app.modules.pay import wagecheck as wc
 from app.modules.pay import content  # noqa: F401  (registers the text)
@@ -113,7 +114,8 @@ def how_message(lang: str | None) -> Outgoing:
 
 
 def complaint_menu(lang: str | None) -> Outgoing:
-    rows = [ListRow(id=f"pay:c:{k}", title=t(f"pay_c_{k}", lang), description=t(f"pay_c_{k}_d", lang)) for k in PROBLEMS]
+    rows = [ListRow(id="pay:emp", title=t("pay_c_emp", lang), description=t("pay_c_emp_d", lang))]
+    rows += [ListRow(id=f"pay:c:{k}", title=t(f"pay_c_{k}", lang), description=t(f"pay_c_{k}_d", lang)) for k in PROBLEMS]
     return Outgoing(text=t("pay_complaint_pick", lang), menu=ListMenu(button=t("btn_choose", lang), rows=rows))
 
 
@@ -506,6 +508,33 @@ async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if action.startswith("c:") and action[2:] in PROBLEMS:
         authorize(NODE, "draft_complaint")
         return _out(state, *complaint_draft(user, action[2:], lang), events=_events(state, ("complaint_drafted", action[2:])))
+    if action == "emp" or cmd == "employer_letter":
+        authorize(NODE, "draft_complaint")
+        body = letters.employer_letter(user, today, lang, domestic=is_domestic(user), month_label=month_label)
+        due = letters.deadline(today)
+        return _out(state, Outgoing(text=t("emp_head", lang)),
+                    Outgoing(text=body, keep_english=True, draft_title="Letter to employer"),
+                    Outgoing(text=t("emp_tips", lang, deadline=fmt_date(due, lang), remind=fmt_date(due + timedelta(days=1), lang)),
+                             buttons=[Button(id="pay:emp_sent", title=t("btn_emp_sent", lang)),
+                                      Button(id="pay:c:unpaid", title=t("btn_emp_mohre", lang)),
+                                      Button(id="pay:wc_pack", title=t("btn_wc_pack", lang))]),
+                    events=_events(state, ("employer_letter_drafted", "unpaid")))
+    if action == "emp_sent":
+        from app.modules.cases.node import open_case
+        from app.modules.reminders import store as reminders
+
+        due = letters.deadline(today)
+        case, opened = await open_case(state, config, "wages",
+                                       f"Asked the employer in writing for unpaid salary; reply asked by {due.isoformat()}")
+        if case is None:
+            return _out(state, *opened)
+        authorize(NODE, "update_own_reminders")
+        await reminders.replace_kind(ctx(config)["db"], user.id, "wages_letter")
+        await reminders.add(ctx(config)["db"], user.id, "wages_letter", due + timedelta(days=1), t("emp_remind", lang))
+        return _out(state, Outgoing(text=t("emp_sent", lang, today=fmt_date(today, lang), remind=fmt_date(due + timedelta(days=1), lang)),
+                                    buttons=[Button(id=f"case:view:{case.id}", title=t("btn_case_view", lang)),
+                                             Button(id="menu:main", title=t("btn_menu", lang))]),
+                    events=_events(state, ("employer_letter_sent", "wages")))
     if action == "rights" or cmd == "work_hours":
         return _out(state, rights_message(user, lang))
     if action == "ot" or cmd == "overtime_calc":

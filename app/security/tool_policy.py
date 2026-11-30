@@ -66,7 +66,8 @@ NODE_ALLOWLIST: dict[str, set[str]] = {
     "stay_legal": {"get_own_profile", "check_medicine"},
     "departure": {"get_own_profile", "get_own_plan", "update_own_plan"},
     "arrival": {"get_own_profile", "get_own_plan", "update_own_plan"},
-    "pay": {"get_own_profile", "get_own_pay", "update_own_pay", "draft_complaint", "update_own_cases", "build_document"},
+    "pay": {"get_own_profile", "get_own_pay", "update_own_pay", "draft_complaint", "update_own_cases", "build_document",
+            "update_own_reminders"},
     "social": {"get_own_profile", "update_own_wellbeing_pref"},
     "money": {"get_own_profile"},   # read-only: home country for the currency name; stores nothing
     "help": {"get_own_profile"},    # read-only: home country, to show the right embassy
@@ -96,7 +97,7 @@ AGENT_ALLOWLIST: dict[str, set[str]] = {
     "orchestrator": {"get_own_profile", "update_own_profile", "get_own_plan", "get_own_pay", "export_own_data",
                      "delete_own_data"},
     "employment": {"get_own_profile", "check_job_offer", "get_own_pay", "update_own_pay", "draft_complaint",
-                   "update_own_toolkit", "build_document", "save_to_vault", "get_own_cases", "update_own_cases"},
+                   "update_own_reminders", "update_own_toolkit", "build_document", "save_to_vault", "get_own_cases", "update_own_cases"},
     "protection": {"get_own_profile", "assess_risk", "update_own_toolkit", "send_sos", "get_own_cases",
                    "update_own_cases", "build_document"},
     "life_admin": {"get_own_profile", "check_medicine", "get_own_plan", "update_own_plan", "get_own_vault",

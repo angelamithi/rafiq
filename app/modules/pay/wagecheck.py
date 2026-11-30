@@ -65,7 +65,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "MOHRE's free line *80084* can advise.")},
     "wc_owed": {"en": "📌 Saved. Potential shortfall so far: *AED {total}*{streak}."},
     "wc_streak": {"en": ", and {n} months in a row"},
-    "wc_next": {"en": "Here's what I can do next. Nothing happens unless you tap:"},
+    "wc_next": {"en": "Here's what I can do next. Usually you *ask your employer in writing first* (if it's safe), then file with MOHRE if they don't pay. Nothing happens unless you tap:"},
     "wc_pack_done": {"en": (
         "📂 Case file saved in Rafiq (this is your record, not an official complaint). Your evidence pack is attached: "
         "Arabic first for MOHRE, then English.\n\nAdd proof: save photos of your contract and payslips or bank transfers in "
@@ -169,6 +169,6 @@ def after_deduction(user, draft: dict, answer: str, lang: str | None) -> list[Ou
     _, total = am.gaps(user)
     n = am.shortfall_streak(user)
     return [Outgoing(text=t("wc_owed", lang, total=f"{total:,}", streak=t("wc_streak", lang, n=n) if n >= 2 else "")),
-            Outgoing(text=t("wc_next", lang), buttons=[Button(id="pay:wc_pack", title=t("btn_wc_pack", lang)),
+            Outgoing(text=t("wc_next", lang), buttons=[Button(id="pay:emp", title=t("btn_emp_letter", lang)),
                                                       Button(id="pay:wc_draft", title=t("btn_wc_draft", lang)),
-                                                      Button(id="menu:pay", title=t("btn_not_now", lang))])]
+                                                      Button(id="pay:wc_pack", title=t("btn_wc_pack", lang))])]

@@ -184,14 +184,19 @@ def _pack_build(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
                          home_country=user.home_country, sector=user.sector,
                          received=am.received(user),
                          agreed=am.agreed_months(user))
-    pdf = pk.build(facts, today, lang)
+    from app.modules.pay import letters
+    from app.modules.pay.node import month_label
+
+    emp = letters.employer_letter(user, today, lang, domestic=facts.domestic, month_label=month_label)
+    pdf = pk.build(facts, today, lang, employer_letter=emp)
     s = pk.summary(facts, today, lang)
     _set_draft(user, None, None)
     return _out(state,
                 Outgoing(text=t("pack_caption", lang), file=pdf, filename=f"unpaid-wages-{today.isoformat()}.pdf",
                          file_mime="application/pdf"),
                 Outgoing(text=t("pack_ready", lang, **{k: s[k] for k in ("unpaid", "part", "owed", "gratuity")}),
-                         buttons=_back(lang, _b("pay:how", "btn_how_to_complain", lang))),
+                         buttons=[_b("pay:emp", "btn_emp_letter", lang), _b("pay:c:unpaid", "btn_emp_mohre", lang),
+                                  _b("pay:how", "btn_how_to_complain", lang)]),
                 events=_events(state, ("task_pack_built", str(len(facts.log)))))
 
 
