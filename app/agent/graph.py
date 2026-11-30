@@ -26,6 +26,7 @@ from app.modules.money.node import money, money_intent
 from app.modules.pay.node import pay
 from app.modules.social.node import crisis_intent, social
 from app.modules.job_safety.rules import looks_like_offer, vague_offer
+from app.modules.tasks.mismatch import looks_like_mismatch
 from app.modules.stay_legal.node import legal_intent, stay_legal
 from app.modules.career.node import career
 from app.modules.cases.node import cases
@@ -249,6 +250,9 @@ _ASK_MINE = re.compile(
     r"job|work|type of work|sector|country|home country|visa|visa expiry|visa type)\b", re.I)
 
 
+_QUESTION = re.compile(r"\?\s*$|^\W*(what|how|why|can|could|is|are|should|where|when|do|does|will|who|which)\b", re.I)
+
+
 def asks_own_details(text: str) -> bool:
     """'what is my basic salary?' / 'what's my name' -> show her saved details."""
     return len(text or "") <= 80 and bool(_ASK_MINE.search(text or ""))
@@ -318,6 +322,10 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             return {"command": f"edit_field:{field}" if field else "edit", "route": "menu"}
         if user.step == "ready" and not command and asks_own_details(state.get("text", "")):
             return {"command": "profile", "route": "menu"}
+        # "my offer says 7000 but my contract says 4000": answer that question, wherever she is.
+        if not user.step.startswith("task:contract") and looks_like_mismatch(state.get("text", "")):
+            user.step = "ready"
+            return {"command": "contract_gap", "route": "tasks"}
 
     # Someone accepting a trusted-contact invite (often new to Rafiq), or removing themselves.
     if msg.kind == "text" and JOIN_RE.match(state.get("text", "")):
@@ -511,15 +519,25 @@ async def _decide(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     a typed message does the AI pick a topic, from a fixed list (app/agent/intent.py)."""
     decided = _rule_route(state, config)
     user, msg = state["user"], state["incoming"]
-    if decided.get("route") != "fallback" or msg.kind != "text" or user.step != "ready":
+    text = state.get("text", "")
+    # A real question typed in the middle of something else ("how do I complain about my boss?" while a
+    # calculator waits for a number): let the AI see if it's about another topic, instead of treating it
+    # as a wrong answer. Never during first-time setup, never for safety routes, never for number answers.
+    mid_question = (msg.kind == "text" and user.step != "ready" and user.consent_status == "granted"
+                    and user.step not in ("new", "consent") and not user.step.startswith(("summary", "edit"))
+                    and decided.get("route") not in ("social", "protection", "help", "privacy", "menu")
+                    and _QUESTION.search(text or "") and not any(ch.isdigit() for ch in text or ""))
+    if not mid_question and (decided.get("route") != "fallback" or msg.kind != "text" or user.step != "ready"):
         return decided
     from app.agent.intent import understand
     from app.config import get_settings
 
     cfg = ctx(config)
-    found = await understand(state.get("text", ""), user=user, cfg=cfg, settings=cfg.get("settings") or get_settings())
+    found = await understand(text, user=user, cfg=cfg, settings=cfg.get("settings") or get_settings())
     if found is None:
         return decided
+    if mid_question:
+        user.step = "ready"                    # she moved on: leave the old question
     return {"command": found.command, "route": found.route, "inferred_topic": found.topic,
             "events": [*state.get("events", []), ("intent_ai", found.command)]}
 

@@ -336,6 +336,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "Step 1: send a photo/PDF of the *offer you were promised*, or paste its text."
     )},
     "contract_use_saved": {"en": "You saved a job offer in My documents. Use that one?"},
+    "contract_use_last": {"en": "You checked an offer with me earlier ({what}AED {salary} a month). Use that one as the offer?"},
+    "btn_use_last": {"en": "Use that offer"},
     "btn_use_saved": {"en": "Use saved offer"},
     "btn_send_new": {"en": "Send a new one"},
     "contract_ask_contract": {"en": "Got it ✅ Step 2: now send the *contract you are asked to sign* (photo, PDF or text)."},

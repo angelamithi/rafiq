@@ -166,6 +166,9 @@ _OFFER_WORDS = re.compile(r"\b(salary|aed|dhs|dirhams?|visa|vacanc(y|ies)|positi
                           r"contract|accommodation|interview|job offer|work permit|duty hours|per month|ticket|apply now)\b")
 
 
+_MINE = re.compile(r"\b(i|i'm|im|my|me|mine)\b")
+
+
 def looks_like_offer(text: str) -> bool:
     """A pasted/forwarded job offer (not a question about the rules).
 
@@ -174,6 +177,9 @@ def looks_like_offer(text: str) -> bool:
     2+ job words AND a money amount or a serious (high) red flag."""
     t = _norm(text)
     if len(t) < 50:
+        return False
+    # Her own words about her situation ("my offer says... but my contract...") are a question, not a document.
+    if len(t) < 400 and len(_MINE.findall(t)) >= 2:
         return False
     words = len({m.group(0) for m in _OFFER_WORDS.finditer(t)})
     if len(t) >= 120 and words >= 3:

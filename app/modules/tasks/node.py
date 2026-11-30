@@ -703,15 +703,60 @@ async def _contract_save(state: AgentState, config: RunnableConfig, session: Any
                 events=_events(state, ("vault_saved", "offer+contract")))
 
 
-async def _contract_start(state: AgentState, session: Any) -> dict[str, Any]:
+async def _contract_gap(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+    from app.modules.tasks import mismatch as mm
+
+    user, lang = state["user"], state["user"].language
+    offer, contract = mm.amounts(state.get("text", ""))
+    if offer is None and (last := await mm.last_offer(ctx(config).get("kv"), user.id)):
+        offer = int(last["salary"])                                  # the offer she checked earlier today
+    compare = _b("task:contract", "btn_gap_compare", lang)
+    if offer is None or contract is None:
+        return _out(state, Outgoing(text=t("gap_need", lang), buttons=[compare, *_back(lang)][:3]),
+                    events=_events(state, ("contract_gap", "need_amounts")))
+    if contract >= offer:
+        return _out(state, Outgoing(text=t("gap_same", lang, offer=f"{offer:,}", contract=f"{contract:,}"),
+                                    buttons=[compare, *_back(lang)][:3]), events=_events(state, ("contract_gap", "ok")))
+    authorize("tasks.employment", "update_own_toolkit")
+    repo.update_toolkit(user, contract_gap={"offer": offer, "contract": contract})    # pre-fills the complaint
+    home = t("gap_home_ke", lang) if (user.home_country or "").lower() in ("kenya", "ke") else ""
+    return _out(state,
+                Outgoing(text=t("gap_worse", lang, offer=f"{offer:,}", contract=f"{contract:,}", diff=f"{offer - contract:,}",
+                                year=f"{(offer - contract) * 12:,}")),
+                Outgoing(text=t("gap_steps", lang, home=home),
+                         buttons=[compare, _b("pay:c:contract", "btn_gap_complaint", lang), _b("case:legal", "btn_gap_legal", lang)]),
+                events=_events(state, ("contract_gap", "worse")))
+
+
+async def _contract_start(state: AgentState, session: Any, config: RunnableConfig | None = None) -> dict[str, Any]:
+    from app.modules.tasks import mismatch as mm
+
     user, lang = state["user"], state["user"].language
     _set_draft(user, "task:contract_offer", {"task": "contract"})
+    last = await mm.last_offer(ctx(config).get("kv"), user.id) if config else None
+    if last:                                                     # she checked an offer earlier today: no need to resend it
+        what = f"{last['job']}, " if last.get("job") else ""
+        return _out(state, Outgoing(text=t("contract_intro", lang)),
+                    Outgoing(text=t("contract_use_last", lang, what=what, salary=f"{int(last['salary']):,}"),
+                             buttons=_cancel(lang, _b("task:contract_last", "btn_use_last", lang))))
     has_offer = any(k == "offer" for _, k, _ in await vt.list_docs(session, user.id))
     if has_offer:
         return _out(state, Outgoing(text=t("contract_intro", lang)),
                     Outgoing(text=t("contract_use_saved", lang),
                              buttons=_cancel(lang, _b("task:contract_saved", "btn_use_saved", lang))))
     return _out(state, Outgoing(text=t("contract_intro", lang), buttons=_cancel(lang)))
+
+
+async def _contract_use_last(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
+    from app.modules.tasks import mismatch as mm
+
+    user, lang = state["user"], state["user"].language
+    last = await mm.last_offer(ctx(config).get("kv"), user.id)
+    if not last:
+        return await _contract_start(state, ctx(config).get("db"), None)
+    terms = ct.Terms(salary=int(last["salary"]), job=last.get("job"))
+    _set_draft(user, "task:contract_doc", {"task": "contract", "offer": terms.__dict__})
+    return _out(state, Outgoing(text=t("contract_ask_contract", lang), buttons=_cancel(lang)))
 
 
 async def _contract_use_saved(state: AgentState, config: RunnableConfig, session: Any) -> dict[str, Any]:
@@ -775,6 +820,9 @@ async def tasks(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         repo.save_toolkit(user, kit)
         return _out(state, Outgoing(text=t("sos_location_nostep", lang),
                                     buttons=[_b("task:sos_now", "btn_sos_send", lang), _b("task:cancel", "btn_cancel", lang)]))
+
+    if cmd == "contract_gap":
+        return await _contract_gap(state, config)
 
     if action == "cancel":
         kit = repo.toolkit(user)
@@ -927,9 +975,11 @@ async def tasks(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return _form_ask(state, config, {"form": action[5:], "a": {}})
 
     if action == "contract":
-        return await _contract_start(state, session)
+        return await _contract_start(state, session, config)
     if action == "contract_saved" and user.step == "task:contract_offer":
         return await _contract_use_saved(state, config, session)
+    if action == "contract_last" and user.step == "task:contract_offer":
+        return await _contract_use_last(state, config)
     if action == "contract_save":
         return await _contract_save(state, config, session)
 

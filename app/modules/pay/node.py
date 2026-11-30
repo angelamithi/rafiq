@@ -136,6 +136,9 @@ def complaint_draft(user, problem: str, lang: str | None) -> list[Outgoing]:  # 
                     night=t("pay_d_hours_calc_night", lang, n=ot._m(o["night"])) if o["night"] else "",
                     rest=t("pay_d_hours_calc_rest", lang, n=ot._m(o["rest"])) if o["rest"] else "",
                     night_rate=t("pay_d_hours_calc_night_rate", lang) if o["night"] else "")
+    if problem == "contract" and isinstance(cg := tk.get("contract_gap"), dict):
+        details = t("pay_d_contract_calc", lang, offer=f"{int(cg['offer']):,}", contract=f"{int(cg['contract']):,}",
+                    diff=f"{int(cg['offer']) - int(cg['contract']):,}")
     if problem == "final" and isinstance(g := tk.get("gr_last"), dict):
         details = t("pay_d_final_calc", lang, years=_fmt(g["years"]), basic=f"{int(g['basic']):,}", amount=f"{int(g['amount']):,}")
     employer = tk.get("employer") or t("pay_employer_placeholder", lang)

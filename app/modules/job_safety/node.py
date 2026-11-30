@@ -87,6 +87,12 @@ async def _check(state: AgentState, config: RunnableConfig, text: str, guard: An
                               "Working on a visit or tourist visa is illegal in the UAE. "
                               f"The offer says: \"{fields.visit_visa_quote}\"", report.MOHRE))
 
+    if user.consent_status == "granted":                        # so "but my contract says 4000" can be answered
+        from app.modules.tasks import contract as ct
+        from app.modules.tasks.mismatch import remember_offer
+
+        terms = ct.extract(text)
+        await remember_offer(ctx(config).get("kv"), user.id, terms.best_salary(), terms.job)
     missing = report.effective_missing(rules, fields)
     user.step = "ready"
     user.pending_action = "jobq:" + ",".join(missing)

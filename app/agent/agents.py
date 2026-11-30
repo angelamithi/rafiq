@@ -97,7 +97,7 @@ def agent_for(route: str, command: str | None = None, button_id: str | None = No
             return task_agent(button_id[5:])
         if command == "task_input" and step and step.startswith("task:"):
             return task_agent(step[5:])
-        cmd_map = {"pack": "employment", "forms": "employment", "contract": "employment", "vault": "life_admin",
+        cmd_map = {"pack": "employment", "forms": "employment", "contract": "employment", "contract_gap": "employment", "vault": "life_admin",
                    "task_status": "life_admin", "sos": "protection", "sos_menu": "protection",
                    "sos_join": "protection", "sos_leave": "protection", "location": "protection", "rate": "financial"}
         return cmd_map.get(command or "", "orchestrator")

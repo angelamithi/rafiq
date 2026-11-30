@@ -1,12 +1,12 @@
 # Rafiq evaluation report (offline)
 
-**85 of 85 cases passed (100%).** Synthetic, labelled cases; every case runs through the full pipeline: security checks, orchestrator, specialist agent, output guard.
+**86 of 86 cases passed (100%).** Synthetic, labelled cases; every case runs through the full pipeline: security checks, orchestrator, specialist agent, output guard.
 
 Limits: the cases were written by the Rafiq team, so a high score shows the agent does what we designed, not yet how it does on real messages. Next: add anonymised real offers and questions from user interviews.
 
 | Case type | Passed | Total |
 | --- | --- | --- |
-| complete | 51 | 51 |
+| complete | 52 | 52 |
 | missing | 10 | 10 |
 | unexpected | 11 | 11 |
 | out of context | 3 | 3 |
@@ -15,13 +15,13 @@ Limits: the cases were written by the Rafiq team, so a high score shows the agen
 | Agent | Passed | Total |
 | --- | --- | --- |
 | career | 2 | 2 |
-| employment | 30 | 30 |
+| employment | 31 | 31 |
 | financial | 6 | 6 |
 | life_admin | 25 | 25 |
 | protection | 8 | 8 |
 | wellbeing | 5 | 5 |
 
-Average time per case: 31 ms (excluding network to WhatsApp).
+Average time per case: 26 ms (excluding network to WhatsApp).
 AI cost in this mode: USD 0. Rules handle every case here; the AI only reads photos, voice notes and messages the rules don't recognise.
 
 ## All cases
@@ -46,6 +46,7 @@ AI cost in this mode: USD 0. Rules handle every case here; the AI only reads pho
 | wage-check-agreed-deduction | unexpected | employment | pass |
 | overtime-calc | complete | employment | pass |
 | overtime-bad-input | missing | employment | pass |
+| contract-gap-question | complete | employment | pass |
 | overtime-guided | complete | employment | pass |
 | contract-arabic | unexpected | employment | pass |
 | contract-total-vs-basic | unexpected | employment | pass |

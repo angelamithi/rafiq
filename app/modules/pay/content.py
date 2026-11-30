@@ -187,6 +187,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "pay_d_hours_request": {"en": "working hours and rest days as set by law and my contract, and payment for my overtime."},
     "pay_d_contract_subject": {"en": "conditions different from my contract"},
     "pay_d_contract": {"en": "My contract says [what the contract says], but in practice [what really happens]. This started on [date]."},
+    "pay_d_contract_calc": {"en": "The job offer I accepted says my salary is AED {offer} a month, but the contract I was given says AED {contract} a month, which is AED {diff} less. I did not agree to this change. [Add: the date you got the offer, and whether you have signed the contract.]"},
     "pay_d_contract_request": {"en": "that my employer follows the contract registered with MOHRE."},
     "pay_d_final_subject": {"en": "end-of-service dues not paid"},
     "pay_d_final": {"en": "My work ended on [date]. I have not received my [end-of-service gratuity / unused leave pay / last salary]. I worked for this employer from [start date]."},

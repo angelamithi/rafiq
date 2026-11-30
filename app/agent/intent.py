@@ -183,7 +183,9 @@ async def classify(text: str, model: Any, *, timeout: float) -> str:
         log.warning("Intent classification failed or timed out: %s", type(e).__name__)
         return "none"
     raw = getattr(resp, "text", None)
-    if callable(raw):
+    if isinstance(raw, str):
+        raw = str(raw)              # newer LangChain: .text is a property (a str); don't call it
+    elif callable(raw):
         raw = raw()
     if not isinstance(raw, str):
         content = getattr(resp, "content", "")
