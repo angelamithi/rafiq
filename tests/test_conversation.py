@@ -399,3 +399,36 @@ async def test_questions_about_her_own_details_show_them(chat: Chat, typed):
     await _setup(chat)
     r = await chat.say(typed)
     assert "Your details" in r[0].text, typed
+
+
+@pytest.mark.parametrize("typed", ["go to main menu", "take me back to the menu", "never mind", "cancel",
+                                   "I changed my mind", "back to menu please", "nothing."])
+async def test_changing_her_mind_while_editing_goes_back(chat: Chat, typed):
+    await _setup(chat)
+    r = await chat.say("change my details")
+    assert "edit:cancel" in chat.ids_of(r)
+    r = await chat.say(typed)
+    assert "pay:wc" in chat.ids_of(r), typed                        # the main menu, not the edit list again
+    r = await chat.say("what is my name")                            # and she's really out of the editor
+    assert "Your details" in r[0].text
+
+
+async def test_nothing_go_back_button(chat: Chat):
+    await _setup(chat)
+    await chat.say("change my details")
+    r = await chat.tap("edit:cancel")
+    assert "kept your details" in r[0].text and "pay:wc" in chat.ids_of(r)
+
+
+async def test_back_out_of_a_single_field(chat: Chat):
+    await _setup(chat)
+    await chat.say("change my salary")
+    r = await chat.say("go back")
+    assert "pay:wc" in chat.ids_of(r)
+
+
+@pytest.mark.parametrize("typed", ["my menu is wrong", "home country", "the menu at work says 10 hours"])
+def test_leave_phrases_are_not_too_greedy(typed):
+    from app.agent.graph import detect_command
+
+    assert detect_command(typed) != "menu", typed

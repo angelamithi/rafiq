@@ -14,7 +14,7 @@ from typing import Any
 from langchain_core.runnables import RunnableConfig
 
 from app.agent import ui
-from app.agent.parsing import clean_country, clean_name, match_option, parse_date
+from app.agent.parsing import simplify, clean_country, clean_name, match_option, parse_date
 from app.agent.state import AgentState, ctx
 from app.channels.base import Outgoing
 from app.db import repo
@@ -239,6 +239,13 @@ async def onboarding(state: AgentState, config: RunnableConfig) -> dict[str, Any
 
     if step == "edit":
         choice = _choice(state, "edit")
+        typed = simplify(state.get("text", "")) if state["incoming"].kind == "text" else ""
+        if choice == "edit:cancel" or (not choice and typed in _NO_CHANGE):
+            if user.return_to in ("profile", "ready", "visa"):        # editing after setup: back to the menu
+                user.step, user.return_to = "ready", None
+                return _out(state, ui.text("edit_kept", lang), ui.main_menu(lang))
+            user.step, user.return_to = "summary", None                # during setup: back to the summary
+            return _out(state, ui.summary_prompt(lang, user))
         if not choice:
             return _out(state, nudge, ui.edit_menu(lang))
         field = choice.split(":")[1]
@@ -249,6 +256,10 @@ async def onboarding(state: AgentState, config: RunnableConfig) -> dict[str, Any
     # Unknown step (e.g. data from an older version): restart safely.
     user.step = "consent" if user.consent_status != "granted" else "ready"
     return _out(state, ui.main_menu(lang) if user.step == "ready" else ui.consent_prompt(lang, welcome=True, months=_months(config)))
+
+
+_NO_CHANGE = {"nothing", "no", "none", "no thanks", "no thank you", "nothing thanks", "nope", "nah", "keep it",
+              "keep them", "leave it", "its fine", "it s fine", "all good", "all correct", "correct", "fine"}
 
 
 # ======================================================================= menu & commands

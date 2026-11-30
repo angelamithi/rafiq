@@ -265,10 +265,22 @@ def edit_request(text: str) -> str | None:
     return _EDIT_FIELD.get(m.group(1).lower(), "")
 
 
+# "go to main menu", "take me back", "cancel", "never mind", "I changed my mind": leave whatever she's in.
+_LEAVE = re.compile(
+    r"^(?:(?:please|pls|ok|okay|no|just|can you|can i|i want to|i wanna|i d like to|i would like to|let me|let s)\s+)*"
+    r"(?:go\s+|take\s+me\s+|bring\s+me\s+|get\s+me\s+|show\s+me\s+|open\s+)?"
+    r"(?:back(?:\s+to)?(?:\s+the)?(?:\s+main)?(?:\s+menu)?|to(?:\s+the)?(?:\s+main)?\s+menu|(?:the\s+)?main\s+menu|"
+    r"(?:the\s+)?menu|home|start\s+over|cancel(?:\s+(?:that|this|it))?|never\s*mind|forget\s+(?:it|that|this)|"
+    r"(?:i\s+)?changed\s+my\s+mind|stop\s+editing|exit|quit|leave\s+(?:it|this))"
+    r"(?:\s+(?:please|pls|now|instead|thanks|thank you))*$")
+
+
 def detect_command(text: str) -> str | None:
     s = simplify(text)
     if s in _LOOKUP:
         return _LOOKUP[s]
+    if len(s) <= 50 and _LEAVE.match(s):
+        return "menu"
     if len(s) > 80:          # long messages are content, not commands
         return None
     n = _norm(text)

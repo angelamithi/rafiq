@@ -149,6 +149,7 @@ def summary_prompt(lang: str | None, user: User) -> Outgoing:
 
 def edit_menu(lang: str | None) -> Outgoing:
     rows = [ListRow(id=f"edit:{f}", title=t(_FIELD_LABEL[f], lang)) for f in EDITABLE]
+    rows.append(ListRow(id="edit:cancel", title=t("edit_cancel", lang), description=t("edit_cancel_d", lang)))
     return Outgoing(text=t("edit_which", lang), menu=ListMenu(button=t("btn_choose", lang), rows=rows))
 
 
@@ -265,7 +266,7 @@ def options_for_step(step: str, lang: str | None) -> list[tuple[str, str]]:
             return [("summary:ok", t("btn_correct", lang)), ("summary:edit", t("btn_edit", lang)),
                     ("summary:ok", "yes"), ("summary:ok", "correct"), ("summary:ok", "ok"), ("summary:edit", "edit")]
         case "edit":
-            return [(f"edit:{f}", t(_FIELD_LABEL[f], lang)) for f in EDITABLE]
+            return [*((f"edit:{f}", t(_FIELD_LABEL[f], lang)) for f in EDITABLE), ("edit:cancel", t("edit_cancel", lang))]
         case "name":
             return [("name:skip", "skip")]
         case "salary":

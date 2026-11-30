@@ -26,18 +26,29 @@ async def main() -> int:
     if not os.environ.get("GOOGLE_API_KEY"):
         print("No GOOGLE_API_KEY in .env. Add it, then: docker compose up -d")
         return 1
-    model = get_intent_model()
-    if model is None:
-        print("Could not build the model (check the model name in LLM_MAIN_MODEL).")
+    from app.agent.llm import get_doc_model, get_main_model
+
+    ok = True
+    for use, getter in (("intent (understanding messages)", get_intent_model),
+                        ("main (translation, voice notes)", get_main_model),
+                        ("documents (reading offers and contracts)", get_doc_model)):
+        model = getter()
+        if model is None:
+            print(f"✗ {use}: could not build the model (check LLM_MAIN_MODEL)")
+            ok = False
+            continue
+        try:
+            await asyncio.wait_for(model.ainvoke("Reply with the single word OK."), 45)
+            print(f"✓ {use}: works")
+        except Exception as e:  # noqa: BLE001
+            print(f"✗ {use}: FAILED: {type(e).__name__}: {str(e)[:300]}")
+            ok = False
+    if not ok:
+        print("Common causes: wrong or expired GOOGLE_API_KEY, model name not available to your key, a thinking level "
+              "the model doesn't support (LLM_THINKING_LEVEL / INTENT_THINKING_LEVEL), no internet from the worker, "
+              "or today's AI budget used up (see /ops).")
         return 1
-    try:
-        await asyncio.wait_for(model.ainvoke("Reply with the single word OK."), 30)
-    except Exception as e:  # noqa: BLE001
-        print(f"AI call FAILED: {type(e).__name__}: {str(e)[:300]}")
-        print("Common causes: wrong or expired GOOGLE_API_KEY, model name not available to your key, "
-              "no internet from the worker container, or today's AI budget used up (see /ops).")
-        return 1
-    label = await classify("how do i tell my boss to pay me", model, timeout=20)
+    label = await classify("how do i tell my boss to pay me", get_intent_model(), timeout=20)
     print(f"AI works. Test question understood as: {label}  (expected: employer_letter)")
     return 0
 
