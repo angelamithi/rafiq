@@ -44,7 +44,8 @@ from app.agent.state import AgentState, ctx
 COMMANDS: dict[str, set[str]] = {
     "menu": {"menu", "main menu", "home", "options", "0"},
     "help": {"help", "emergency", "help me"},
-    "profile": {"profile", "my profile", "my details"},
+    "profile": {"profile", "my profile", "my details", "my info", "my information", "my settings", "settings",
+                "account", "my account", "personal details", "my personal details"},
     "privacy": {"privacy"},
     "export": {"my data", "see my data", "export", "show my data"},
     "delete": {"delete", "delete my data", "delete account", "erase my data", "delete me"},
@@ -225,6 +226,31 @@ for _phrase, _cmd in _LOOKUP.items():
         _LOOKUP_NORM.setdefault(_n, _cmd)
 
 
+_EDIT_VERB = re.compile(r"\b(change|edit|update|correct|fix|modify|amend)\b", re.I)
+_EDIT_TARGET = re.compile(
+    r"\b(?:my|the)?\s*(?:initial|personal|profile|saved|setup|set-up)?\s*"
+    r"(details|profile|info|information|name|salary|basic salary|contract salary|pay amount|"
+    r"work type|type of work|kind of work|job type|sector|line of work|country|home country|nationality|"
+    r"visa type|visa expiry|visa date|expiry date|journey stage|stage)\b", re.I)
+_EDIT_NOT = re.compile(r"\b(employer|boss|company|agency|agent|sponsor|they|he|she|paid|deduct\w*|cut|reduced?)\b", re.I)
+_EDIT_FIELD = {"name": "name", "salary": "salary", "basic salary": "salary", "contract salary": "salary", "pay amount": "salary",
+               "work type": "sector", "type of work": "sector", "kind of work": "sector", "job type": "sector", "sector": "sector",
+               "line of work": "sector", "country": "country", "home country": "country", "nationality": "country",
+               "visa type": "visa", "visa expiry": "expiry", "visa date": "expiry", "expiry date": "expiry",
+               "journey stage": "stage", "stage": "stage"}
+
+
+def edit_request(text: str) -> str | None:
+    """'I want to change my name' -> 'name'; 'change my details' -> '' (whole profile); else None."""
+    s = text or ""
+    if len(s) > 100 or not _EDIT_VERB.search(s) or _EDIT_NOT.search(s):
+        return None
+    m = _EDIT_TARGET.search(s)
+    if not m:
+        return None
+    return _EDIT_FIELD.get(m.group(1).lower(), "")
+
+
 def detect_command(text: str) -> str | None:
     s = simplify(text)
     if s in _LOOKUP:
@@ -256,6 +282,14 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return {"command": command, "route": "protection"}
     if msg.kind == "text" and unsafe_intent(state.get("text", "")):
         return {"command": "unsafe_detected", "route": "help"}
+
+    # "I'd like to change my details / my name / my salary": open the profile editor
+    # (or the one field) instead of guessing. Only for people who finished setup.
+    if msg.kind == "text" and user.consent_status == "granted" and user.step not in ("new", "consent", "name", "sector",
+                                                                                     "country", "country_other", "salary", "summary"):
+        field = edit_request(state.get("text", ""))
+        if field is not None:
+            return {"command": f"edit_field:{field}" if field else "edit", "route": "menu"}
 
     # Someone accepting a trusted-contact invite (often new to Rafiq), or removing themselves.
     if msg.kind == "text" and JOIN_RE.match(state.get("text", "")):

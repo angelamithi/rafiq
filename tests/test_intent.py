@@ -67,10 +67,13 @@ def test_only_an_exact_known_label_counts(raw, expected):
 
 def test_no_dangerous_actions_are_reachable():
     commands = {i.command for i in it.INTENTS.values()}
-    assert not commands & {"delete", "export", "profile", "privacy", "start", "stop", "sos", "sos_leave", "sos_join"}
+    # The AI may *show* her own details (read-only, her own chat), never edit, delete or export them.
+    assert not commands & {"delete", "export", "edit", "privacy", "start", "stop", "sos", "sos_leave", "sos_join"}
+    assert not any(c.startswith("edit_field") for c in commands)
     assert {i.route for i in it.INTENTS.values()} <= {"job_safety", "stay_legal", "departure", "arrival", "pay",
                                                       "social", "money", "help", "tasks", "cases", "life", "growth",
-                                                      "housing", "health", "career", "services", "renewals"}
+                                                      "housing", "health", "career", "services", "renewals", "menu"}
+    assert {i.command for i in it.INTENTS.values() if i.route == "menu"} == {"profile"}
 
 
 # ------------------------------------------------------------------ attacks & safety
@@ -146,3 +149,14 @@ async def test_privacy_notice_mentions_unclear_messages(chat: Chat):
     await chat.say("hi")
     r = await chat.tap("consent:more")
     assert "messages I don't understand" in r[0].text and len(r[0].text) <= 1024
+
+
+async def test_ai_understands_a_garbled_request_to_change_details(chat: Chat):
+    """Typos the rules miss go to the AI, which may only OPEN the details screen; changing anything still needs her taps."""
+    from langchain_core.language_models.fake_chat_models import GenericFakeChatModel
+    from langchain_core.messages import AIMessage
+
+    await onboard(chat)
+    chat.intent_model = GenericFakeChatModel(messages=iter([AIMessage(content="my_details")] * 3))
+    r = await chat.say("pls i wnt to chnge wat i tld u b4")
+    assert "Your details" in " ".join(m.text for m in r) and "profile:edit" in chat.ids_of(r)

@@ -45,6 +45,7 @@ MENU_ITEMS: list[MenuItem] = [
 
 # "More from Rafiq": the life-in-the-UAE tools, one tap away (and by typing, as before).
 MORE_ITEMS: list[MenuItem] = [
+    MenuItem("menu:profile", "mm_profile", "mm_profile_d"),     # name, work, salary, country: view or change
     MenuItem("menu:tasks", "menu_tasks", "menu_tasks_d"),
     MenuItem("menu:legal", "menu_legal", "menu_legal_d"),
     MenuItem("rnw:menu", "btn_renewals", "menu_renewals_d"),
@@ -165,11 +166,12 @@ def welcome_back(lang: str | None, user: User) -> Outgoing:
     return main_menu(lang, intro=t("welcome_back", lang, name_part=_name_part(user)))
 
 
-def profile_view(lang: str | None, user: User) -> Outgoing:
+def profile_view(lang: str | None, user: User, *, buttons: bool = True) -> Outgoing:
     return Outgoing(
         text=t("profile_view", lang, **_profile_values(user, lang)),
         buttons=[Button(id="profile:edit", title=t("btn_edit_details", lang)),
-                 Button(id="menu:privacy", title=t("menu_privacy", lang)), Button(id="menu:main", title=t("btn_menu", lang))],
+                 Button(id="menu:privacy", title=t("menu_privacy", lang)), Button(id="menu:main", title=t("btn_menu", lang))]
+        if buttons else [],
     )
 
 

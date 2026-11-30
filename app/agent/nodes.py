@@ -281,7 +281,11 @@ async def menu(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return _out(state, ui.profile_view(lang, user))
     if action == "edit":
         user.step, user.return_to = "edit", "profile"
-        return _out(state, ui.edit_menu(lang))
+        return _out(state, ui.profile_view(lang, user, buttons=False), ui.edit_menu(lang))
+    if action.startswith("edit_field:") and action.split(":", 1)[1] in ui.EDITABLE:
+        field = action.split(":", 1)[1]
+        user.step, user.return_to = field, "profile"
+        return _out(state, ui.prompt_for_step(field, lang, user, months=_months(config)))  # type: ignore[arg-type]
     if action == "stop":
         user.notifications_paused = 1
         return _out(state, ui.text("paused", lang), events=_event(state, "notifications_paused"))

@@ -2,8 +2,9 @@
 recognise a message (instead of answering "I didn't understand").
 
 The model's only power is to choose ONE label from a fixed list. It cannot:
-- call tools or change data (labels map to read-only screens; delete, export
-  and profile changes are deliberately not on the list),
+- call tools or change data (labels map to read-only screens; delete and export
+  are deliberately not on the list; "my_details" only *shows* her details and the
+  edit buttons: any change still needs her own taps and answers),
 - write any text the user sees (the chosen specialist answers with its fixed,
   sourced content),
 - override the safety nets (crisis / not-safe run before the router ever
@@ -138,6 +139,8 @@ INTENTS: dict[str, Intent] = {
     "health": Intent("health", "health", "health care", "feeling sick, need a doctor, clinic, hospital, insurance card, medical bill"),
     "career": Intent("career", "career", "your career", "better job, promotion, learn new skills, CV, job interview, change employer"),
     "find_services": Intent("services", "services", "trusted services", "where to get help, which office, find a service or agency"),
+    "my_details": Intent("menu", "profile", "your details",
+                         "see, change, edit, correct or update my own saved details: name, salary, type of work, home country, visa, profile, settings"),
     "contract_check": Intent("tasks", "contract", "the contract switch check",
                              "the contract is different from the job offer, compare contract and offer, asked to sign a new contract"),
 }

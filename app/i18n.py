@@ -81,7 +81,7 @@ S: dict[str, dict[str, str]] = {
     "ask_salary": {"en": "What is your *monthly salary in your contract*, in AED? (For example *1800*.) I use it to check you're paid correctly. You can skip this."},
     "salary_invalid": {"en": "Please send just the amount in AED, for example *1800*, or tap Skip."},
     "field_salary": {"en": "Contract salary"},
-    "emp_tip": {"en": "💡 Paid less than agreed? Just tell me, for example: *I was promised 1800 but got 1000*. Or tap *Wage check* below."},
+    "emp_tip": {"en": "💡 Paid less than agreed? Just tell me, for example: *I was promised 1800 but got 1000*. Or tap *Wage check* below.\nTo change your name, work or salary later, just type *my details*."},
     "summary": {
         "en": (
             "Here's what I have:\n\n"
@@ -91,10 +91,10 @@ S: dict[str, dict[str, str]] = {
     },
     "profile_view": {
         "en": (
-            "Your profile 👤\n\n"
-            "Name: {name}\nStage: {stage}\nHome country: {country}\n"
-            "Visa: {visa}\nVisa expiry: {expiry}\nWork: {sector}\n"
-            "Reminders: {reminders}"
+            "👤 *Your details*\n\n"
+            "Name: {name}\nWork: {sector}\nContract salary: {salary}\nHome country: {country}\n"
+            "Visa: {visa}\nVisa expiry: {expiry}\nJourney stage: {stage}\nReminders: {reminders}\n\n"
+            "Tap *Edit details* to change anything, or just tell me, e.g. *change my salary*."
         ),
     },
     "edit_which": {"en": "What would you like to change?"},
@@ -118,6 +118,8 @@ S: dict[str, dict[str, str]] = {
     "mm_legal_help_d": {"en": "MOHRE 80084 and free lawyers"},
     "mm_more": {"en": "More from Rafiq"},
     "mm_more_d": {"en": "Visa, arrival, money, housing, health"},
+    "mm_profile": {"en": "My details"},
+    "mm_profile_d": {"en": "Name, work, salary, country: view or change"},
     "mm_back": {"en": "Back to main menu"},
     "mm_back_d": {"en": "Work and pay tools"},
     "welcome_back": {"en": "Welcome back{name_part}! 👋 What would you like to do?"},

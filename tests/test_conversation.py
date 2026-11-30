@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import pytest
+
 from sqlalchemy import func, select
 
 from app.db.models import AuditLog, User
@@ -339,3 +341,54 @@ async def test_users_are_isolated_by_verified_identity(kv):
     await onboard(a, name="Alice")
     r = await b.say("hi")
     assert "Before we start" in r[0].text and "Alice" not in r[0].text   # B does not see A's session
+
+
+# ------------------------------------------------------------------ changing details after setup
+
+
+async def _setup(chat: Chat):
+    await chat.say("hi"); await chat.tap("consent:yes"); await chat.say("Ali")
+    await chat.tap("sector:retail"); await chat.tap("country:Kenya"); await chat.say("1500"); await chat.tap("summary:ok")
+
+
+async def test_plain_words_open_the_profile_editor(chat: Chat):
+    await _setup(chat)
+    r = await chat.say("i would like to change my inital details")
+    assert "Your details" in r[0].text and "AED 1,500" in r[0].text and "edit:salary" in chat.ids_of(r)
+    r = await chat.tap("edit:name")
+    r = await chat.say("Amina")
+    assert "Saved" in r[0].text and "Name: Amina" in r[1].text
+
+
+@pytest.mark.parametrize("typed,expect", [
+    ("change my salary", "monthly salary in your contract"),
+    ("I want to update my name", "What should I call you"),
+    ("can I change my type of work", "What kind of work"),
+    ("edit my home country", "Which country"),
+])
+async def test_one_field_by_name(chat: Chat, typed, expect):
+    await _setup(chat)
+    r = await chat.say(typed)
+    assert expect in r[0].text, typed
+
+
+async def test_salary_change_is_saved_and_shown(chat: Chat):
+    await _setup(chat)
+    await chat.say("change my salary")
+    r = await chat.say("2,200")
+    assert "Saved" in r[0].text and "AED 2,200" in r[1].text
+
+
+@pytest.mark.parametrize("typed", ["my employer changed my salary", "they cut my salary and changed my name on the contract"])
+def test_wage_problems_are_not_profile_edits(typed):
+    from app.agent.graph import edit_request
+
+    assert edit_request(typed) is None
+
+
+async def test_my_details_is_in_the_more_menu(chat: Chat):
+    await _setup(chat)
+    r = await chat.tap("menu:more")
+    assert "menu:profile" in chat.ids_of(r)
+    r = await chat.tap("menu:profile")
+    assert "Your details" in r[0].text and "profile:edit" in chat.ids_of(r)
