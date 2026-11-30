@@ -254,3 +254,28 @@ def test_privacy_page_without_email_points_to_the_chat(monkeypatch):
     from app.privacy_page import render
 
     assert "mailto:" not in render() and "send <b>privacy</b> to Rafiq" in render()
+
+
+# ------------------------------------------------------------------ demo in queue mode
+
+
+async def test_demo_wait_treats_a_finished_job_as_done():
+    """Regression: with keep_result=0 a finished job is 'not found'; the demo must not error."""
+    from arq.jobs import JobStatus
+
+    from app.demo.routes import _wait
+
+    class Job:
+        def __init__(self, seq):
+            self.seq = list(seq)
+
+        async def status(self):
+            return self.seq.pop(0) if len(self.seq) > 1 else self.seq[0]
+
+    await _wait(Job([JobStatus.queued, JobStatus.in_progress, JobStatus.not_found]), timeout=5)
+    await _wait(Job([JobStatus.complete]), timeout=5)
+    import time
+
+    t = time.monotonic()
+    await _wait(Job([JobStatus.queued]), timeout=0.5)     # gives up instead of hanging
+    assert time.monotonic() - t < 2

@@ -107,7 +107,7 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
    <button type="button" id="show" aria-label="Show password">Show</button></div>
   <div class="err" id="lerr" role="alert"></div>
   <button class="btn" id="go">Open the demo →</button>
-  <p class="fine">Don't have a password? Ask the Rafiq team. This demo uses synthetic data, so please don't enter real personal details. Your session stays private to this browser.</p>
+  <p class="fine">Don't have a password? Ask the Rafiq team. Your session stays private to this browser.</p>
  </div>
 </section>
 <section id="app">
@@ -120,7 +120,7 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
    <button type="button" class="icon" id="loc" title="Share a sample location">📍</button>
    <input id="text" autocomplete="off" placeholder="Type a message…"><button class="btn" id="sendBtn">Send</button>
    <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" hidden></form>
-  <div class="note">Synthetic demo · same security checks, agents and limits as WhatsApp</div>
+  <div class="note">Same agent, security checks and limits as Rafiq on WhatsApp and Telegram</div>
  </div>
 </section>
 <section id="impact"><div class="panel"><h2>Impact so far</h2>
@@ -151,7 +151,9 @@ function render(rep){const b=add(fmt(rep.text||""),false);
 async function post(body,shown){if(busy)return;busy=true;$("sendBtn").disabled=true;if(shown)add(esc(shown),true);
  const t=document.createElement("div");t.className="typing";t.innerHTML="<i></i><i></i><i></i>";$("log").appendChild(t);scroll();
  try{const r=await fetch("/demo/api/send",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body),credentials:"same-origin"});
-  t.remove();if(r.status===401){location.reload();return}const j=await r.json();if(!r.ok){add(esc(j.detail||"Something went wrong"),false);return}
+  t.remove();if(r.status===401){location.reload();return}const j=await r.json().catch(()=>null);
+  if(!j){add("Rafiq couldn't answer just now (error "+r.status+"). Please try again in a moment.",false);return}
+  if(!r.ok){add(esc(j.detail||"Something went wrong"),false);return}
   (j.replies||[]).forEach(render);if(j.agent){const a=document.createElement("div");a.className="agent";a.innerHTML="Handled by <span>"+esc(AGENTS[j.agent]||j.agent)+"</span>";$("log").appendChild(a)}}
  catch(e){t.remove();add("Network problem, please try again.",false)}finally{busy=false;$("sendBtn").disabled=false;scroll()}}
 $("bar").onsubmit=e=>{e.preventDefault();const v=$("text").value.trim();if(!v)return;$("text").value="";post({text:v},v)};

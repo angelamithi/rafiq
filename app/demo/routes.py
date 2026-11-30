@@ -109,6 +109,21 @@ async def login(body: Login, request: Request) -> JSONResponse:
     return resp
 
 
+async def _wait(job, timeout: float = 90.0) -> None:  # type: ignore[no-untyped-def]
+    """Wait until the worker has handled the message. The worker keeps no results
+    (keep_result=0), so a finished job reads as "not found": that means done."""
+    import asyncio
+    import time
+
+    from arq.jobs import JobStatus
+
+    deadline = time.monotonic() + timeout
+    while time.monotonic() < deadline:
+        if await job.status() in (JobStatus.complete, JobStatus.not_found):
+            return
+        await asyncio.sleep(0.2)
+
+
 async def _run(msg: Incoming) -> None:
     s = get_settings()
     if s.use_queue:
@@ -120,7 +135,7 @@ async def _run(msg: Incoming) -> None:
         try:
             job = await pool.enqueue_job("process_incoming", msg.model_dump(), _job_id=f"msg:web:{msg.message_id}")
             if job is not None:
-                await job.result(timeout=120)
+                await _wait(job)
         finally:
             await pool.aclose()
     else:
