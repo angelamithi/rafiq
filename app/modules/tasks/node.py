@@ -672,9 +672,16 @@ def _contract_report(state: AgentState, offer: ct.Terms, contract: ct.Terms, off
     lines += ["", t("contract_note", lang)]
     draft = {"offer_media": offer_media, "contract_media": contract_media} if offer_media and contract_media else None
     _set_draft(user, None, draft)
-    extra = [_b("task:contract_save", "btn_save_docs", lang)] if draft else []
-    return _out(state, Outgoing(text="\n".join(lines), buttons=_back(lang, *extra)),
-                events=_events(state, ("contract_checked", "worse" if worse else "ok")))
+    save = [_b("task:contract_save", "btn_save_docs", lang)] if draft else []
+    if worse:
+        o, c = offer.total_pay() or offer.best_salary(), contract.total_pay() or contract.best_salary()
+        if o and c and c < o:
+            repo.update_toolkit(user, contract_gap={"offer": o, "contract": c})       # pre-fills the complaint
+        buttons = [_b("pay:c:contract", "btn_gap_complaint", lang), *save, _b("case:legal", "btn_gap_legal", lang)][:3]
+        return _out(state, Outgoing(text="\n".join(lines)), Outgoing(text=t("gap_file", lang), buttons=buttons),
+                    events=_events(state, ("contract_checked", "worse")))
+    return _out(state, Outgoing(text="\n".join(lines), buttons=_back(lang, *save)),
+                events=_events(state, ("contract_checked", "ok")))
 
 
 async def _contract_save(state: AgentState, config: RunnableConfig, session: Any) -> dict[str, Any]:
@@ -703,6 +710,23 @@ async def _contract_save(state: AgentState, config: RunnableConfig, session: Any
                 events=_events(state, ("vault_saved", "offer+contract")))
 
 
+async def _contract_help(state: AgentState) -> dict[str, Any]:
+    """'What should I do if it's contract substitution?': the steps, with her numbers if she gave them."""
+    from app.modules.tasks import mismatch as mm
+
+    user, lang = state["user"], state["user"].language
+    gap = repo.toolkit(user).get("contract_gap")
+    if isinstance(gap, dict) and gap.get("offer") and gap.get("contract"):
+        return _out(state, *mm.gap_messages(user, int(gap["offer"]), int(gap["contract"]), lang),
+                    events=_events(state, ("contract_help", "with_numbers")))
+    home = t("gap_home_ke", lang) if (user.home_country or "").lower() in ("kenya", "ke") else ""
+    return _out(state, Outgoing(text=t("gap_what_is", lang)),
+                Outgoing(text=t("gap_steps", lang, home=home),
+                         buttons=[_b("task:contract", "btn_gap_compare", lang), _b("pay:c:contract", "btn_gap_complaint", lang),
+                                  _b("case:legal", "btn_gap_legal", lang)]),
+                events=_events(state, ("contract_help", "general")))
+
+
 async def _contract_gap(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     from app.modules.tasks import mismatch as mm
 
@@ -711,6 +735,8 @@ async def _contract_gap(state: AgentState, config: RunnableConfig) -> dict[str, 
     if offer is None and (last := await mm.last_offer(ctx(config).get("kv"), user.id)):
         offer = int(last["salary"])                                  # the offer she checked earlier today
     compare = _b("task:contract", "btn_gap_compare", lang)
+    if offer is None and contract is None:            # no numbers: the steps (with her earlier numbers if any)
+        return await _contract_help(state)
     if offer is None or contract is None:
         return _out(state, Outgoing(text=t("gap_need", lang), buttons=[compare, *_back(lang)][:3]),
                     events=_events(state, ("contract_gap", "need_amounts")))
@@ -814,6 +840,9 @@ async def tasks(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
 
     if cmd == "contract_gap":
         return await _contract_gap(state, config)
+    if cmd == "contract_help":
+        user.step = "ready"
+        return await _contract_help(state)
 
     if action == "cancel":
         kit = repo.toolkit(user)

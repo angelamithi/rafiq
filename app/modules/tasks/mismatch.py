@@ -38,12 +38,18 @@ STRINGS: dict[str, dict[str, str]] = {
     "gap_steps": {"en": (
         "*What to do*\n"
         "1. *Don't sign* the lower contract under pressure. You can ask for time, and ask for a contract that matches the offer.\n"
-        "2. *Keep both* the offer letter and the contract. Photos are fine.\n"
-        "3. *Not in the UAE yet?* Don't travel until it's fixed. Tell the recruitment agency, and report it to your "
-        "country's labour office{home}.\n"
-        "4. *Already in the UAE?* Call MOHRE free on *80084*, or file a complaint in the MOHRE app: "
-        "\"contract different from the job offer\".\n\n"
-        "I can compare the two documents line by line, or draft the complaint with these numbers.")},
+        "2. *Keep both*: the signed offer letter and the contract (photos are fine).\n"
+        "3. *Not in the UAE yet?* Don't travel until it's fixed. Tell the agency, and report it to your country's labour office{home}.\n"
+        "4. *In the UAE?* File a *written complaint* with MOHRE: in the MOHRE app or website, or at a Tawseel centre. "
+        "Choose \"contract different from the job offer\" and *attach both documents*. A phone call alone isn't a complaint. "
+        "For free advice first, call *80084*.\n\n"
+        "I can draft the complaint with these numbers for you to copy into the form.")},
+    "gap_file": {"en": (
+        "*Next step:* file a *written complaint* with MOHRE (app, website or a Tawseel centre) and *attach both the offer "
+        "and the contract*. I can draft the complaint text for you, with these numbers. For free advice first, call *80084*.")},
+    "gap_what_is": {"en": (
+        "🔍 *Contract substitution* is when you're promised one job or salary (in the offer you signed), then asked to "
+        "sign a contract with worse terms. In the UAE the contract must match the job offer you signed, so this is not allowed.")},
     "gap_same": {"en": (
         "✅ The contract pays the same as or more than the offer (offer AED {offer}, contract AED {contract} a month). "
         "Still check the other terms: job title, hours, days off, leave and contract length. "

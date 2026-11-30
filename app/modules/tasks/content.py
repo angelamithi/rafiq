@@ -362,7 +362,7 @@ STRINGS: dict[str, dict[str, str]] = {
         "⛔ *The contract is worse than the offer.* This may be contract substitution.\n"
         "• Don't sign under pressure. You may ask for time to read it.\n"
         "• Keep both documents (I can save them in *My documents*).\n"
-        "• Call MOHRE on *80084*. The terms registered with MOHRE are the ones that count."
+        "• The contract must match the job offer you signed. If it doesn't, you can file a written complaint with MOHRE."
     )},
     "contract_ok": {"en": (
         "✅ I didn't find anything worse in the contract on these points. Still read every page, "

@@ -77,7 +77,9 @@ async def test_same_or_better_contract(chat: Chat):
 async def test_asks_for_amounts_when_missing(chat: Chat):
     await onboard(chat)
     r = await chat.say("my contract is different from my offer, what should I do?")
-    assert "offer 7000, contract 4000" in r[0].text and "task:contract" in chat.ids_of(r)
+    assert "Contract substitution" in r[0].text and "task:contract" in chat.ids_of(r)     # no numbers: the steps
+    r = await chat.say("my offer said 7000, why is my contract different?")
+    assert "offer 7000, contract 4000" in r[0].text                                      # one number: ask for the other
 
 
 async def test_works_even_in_the_middle_of_another_question(chat: Chat):
@@ -178,3 +180,45 @@ async def test_contract_photo_compared_with_the_offer_checked_today(chat: Chat):
     chat.media_loader = loader_for(text_pdf(contract))
     r = await chat.media("document", caption="and this is the contract they gave me")
     assert "AED 7,000" in chat.text_of(r) and "AED 4,000" in chat.text_of(r)
+
+
+# ------------------------------------------------------------------ what to do, filing in writing, leaving the check
+
+CONTRACT_4000 = "EMPLOYMENT CONTRACT. Job title: Customer Service Representative. Basic salary: AED 5,000 per month."
+
+
+async def test_shield_result_offers_a_prefilled_written_complaint(chat: Chat):
+    await onboard(chat)
+    await chat.say(OFFER)
+    await chat.tap("task:contract")
+    await chat.tap("task:contract_last")
+    r = await chat.say(CONTRACT_4000)
+    text = chat.text_of(r)
+    assert "written complaint" in text and "attach both" in text and "pay:c:contract" in chat.ids_of(r)
+    r = await chat.tap("pay:c:contract")
+    draft = next(m for m in r if m.draft_title)
+    assert "AED 7,000" in draft.text and "AED 5,000" in draft.text and "Attached: my signed job offer" in draft.text
+
+
+async def test_what_should_i_do_about_substitution_gets_the_steps(chat: Chat):
+    await onboard(chat)
+    r = await chat.say("so what should i do if its contract substictuion")
+    text = chat.text_of(r)
+    assert "Contract substitution" in text and "written complaint" in text and "attach both documents" in text
+    assert "Step 1: send a photo" not in text
+
+
+async def test_steps_use_her_numbers_once_known(chat: Chat):
+    await onboard(chat)
+    await chat.say(ASKED)                                   # offer 7000, contract 4000
+    r = await chat.say("what can i do about contract substitution?")
+    assert "AED 3,000 a month" in chat.text_of(r)
+
+
+async def test_lets_go_back_to_main_menu_leaves_the_contract_check(chat: Chat):
+    await onboard(chat)
+    await chat.say(OFFER)
+    await chat.tap("task:contract")
+    await chat.tap("task:contract_last")
+    r = await chat.say("lets go back to main menu")
+    assert "pay:wc" in chat.ids_of(r) and "couldn't find the salary" not in chat.text_of(r)

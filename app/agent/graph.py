@@ -254,6 +254,10 @@ _ASK_MINE = re.compile(
     r"job|work|type of work|sector|country|home country|visa|visa expiry|visa type)\b", re.I)
 
 
+_CONTRACT_HELP = re.compile(
+    r"\b(what|how|where|who)\b.{0,40}\b(do|should|can|to)\b.{0,60}\b(substit\w*|subst\w*|contract switch\w*|"
+    r"switched contract|contract (?:is )?(?:different|worse|changed|lower|less))\b"
+    r"|\b(substit\w*|contract switch\w*)\b.{0,40}\b(what (?:do|should|can) i|how (?:do|can) i|report|complain)\b", re.I)
 _QUESTION = re.compile(r"\?\s*$|^\W*(what|how|why|can|could|is|are|should|where|when|do|does|will|who|which)\b", re.I)
 
 
@@ -275,7 +279,7 @@ def edit_request(text: str) -> str | None:
 
 # "go to main menu", "take me back", "cancel", "never mind", "I changed my mind": leave whatever she's in.
 _LEAVE = re.compile(
-    r"^(?:(?:please|pls|ok|okay|no|just|can you|can i|i want to|i wanna|i d like to|i would like to|let me|let s)\s+)*"
+    r"^(?:(?:please|pls|ok|okay|no|just|can you|can i|i want to|i wanna|i d like to|i would like to|let me|let s|lets|let us|we can|now)\s+)*"
     r"(?:go\s+|take\s+me\s+|bring\s+me\s+|get\s+me\s+|show\s+me\s+|open\s+)?"
     r"(?:back(?:\s+to)?(?:\s+the)?(?:\s+main)?(?:\s+menu)?|to(?:\s+the)?(?:\s+main)?\s+menu|(?:the\s+)?main\s+menu|"
     r"(?:the\s+)?menu|home|start\s+over|cancel(?:\s+(?:that|this|it))?|never\s*mind|forget\s+(?:it|that|this)|"
@@ -330,6 +334,10 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         if not user.step.startswith("task:contract") and looks_like_mismatch(state.get("text", "")):
             user.step = "ready"
             return {"command": "contract_gap", "route": "tasks"}
+        # "What should I do if it's contract substitution?": the steps, not the document check again.
+        if _CONTRACT_HELP.search(state.get("text", "")) and len(state.get("text", "")) <= 200:
+            user.step = "ready"
+            return {"command": "contract_help", "route": "tasks"}
         # "Is the above offer genuine or a scam?": about the offer she just sent.
         if asks_about_previous_offer(state.get("text", "")) and not looks_like_offer(state.get("text", "")):
             user.step = "ready"

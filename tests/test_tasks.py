@@ -383,7 +383,7 @@ async def test_contract_switch_detected(chat: Chat):
     assert "Step 2" in r[0].text
     r = await chat.say(CONTRACT_WORSE)
     text = r[0].text
-    assert "*2,000* → contract *1,200* ⛔" in text and "contract substitution" in text and "80084" in text
+    assert "*2,000* → contract *1,200* ⛔" in text and "contract substitution" in text and "80084" in chat.text_of(r) and "written complaint" in chat.text_of(r)
     assert (await db_user(chat)).step == "ready"
 
 
