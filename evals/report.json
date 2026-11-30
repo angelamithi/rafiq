@@ -13,7 +13,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 13
+      "ms": 19
     },
     {
       "id": "visa-renewal-steps",
@@ -22,7 +22,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 13
     },
     {
       "id": "eid-renewal",
@@ -31,7 +31,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 15
+      "ms": 11
     },
     {
       "id": "passport-too-short",
@@ -49,7 +49,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 33
+      "ms": 29
     },
     {
       "id": "renewal-date-garbage",
@@ -58,7 +58,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 23
+      "ms": 26
     },
     {
       "id": "renewal-pack",
@@ -67,7 +67,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 127
+      "ms": 162
     },
     {
       "id": "renewal-docs-tick",
@@ -76,7 +76,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 14
+      "ms": 11
     },
     {
       "id": "status-check-start",
@@ -85,7 +85,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 11
     },
     {
       "id": "status-check-handoffs",
@@ -94,7 +94,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 66
+      "ms": 73
     },
     {
       "id": "status-check-follow-handoff",
@@ -103,7 +103,7 @@
       "agent_got": "protection",
       "passed": true,
       "problems": [],
-      "ms": 80
+      "ms": 82
     },
     {
       "id": "wage-check-shortfall",
@@ -112,7 +112,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 11
+      "ms": 19
     },
     {
       "id": "wage-check-pack",
@@ -121,7 +121,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 113
+      "ms": 135
     },
     {
       "id": "wage-check-draft",
@@ -130,7 +130,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 39
+      "ms": 54
     },
     {
       "id": "wage-check-missing",
@@ -139,7 +139,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 17
+      "ms": 12
     },
     {
       "id": "wage-check-agreed-deduction",
@@ -157,7 +157,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 30
+      "ms": 27
     },
     {
       "id": "overtime-bad-input",
@@ -166,7 +166,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 41
+      "ms": 37
     },
     {
       "id": "overtime-guided",
@@ -175,7 +175,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 56
+      "ms": 69
     },
     {
       "id": "contract-arabic",
@@ -184,7 +184,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 44
+      "ms": 40
     },
     {
       "id": "contract-total-vs-basic",
@@ -193,7 +193,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 39
+      "ms": 52
     },
     {
       "id": "legal-aid",
@@ -202,7 +202,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 12
+      "ms": 11
     },
     {
       "id": "renewal-official-links",
@@ -211,7 +211,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 11
+      "ms": 12
     },
     {
       "id": "renewal-sms-status",
@@ -220,7 +220,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 14
+      "ms": 13
     },
     {
       "id": "renewal-sms-returned",
@@ -229,7 +229,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 17
+      "ms": 12
     },
     {
       "id": "renewal-sms-scam",
@@ -238,7 +238,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 12
+      "ms": 15
     },
     {
       "id": "offer-fee-visit-visa",
@@ -247,7 +247,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 12
+      "ms": 13
     },
     {
       "id": "offer-urgent-mpesa",
@@ -256,7 +256,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 11
+      "ms": 13
     },
     {
       "id": "offer-clean",
@@ -265,7 +265,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 11
+      "ms": 14
     },
     {
       "id": "offer-too-short",
@@ -274,7 +274,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 12
+      "ms": 15
     },
     {
       "id": "offer-short-hiring",
@@ -283,7 +283,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 12
     },
     {
       "id": "offer-menu-then-paste",
@@ -292,7 +292,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 22
+      "ms": 24
     },
     {
       "id": "agency-check",
@@ -301,7 +301,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 11
+      "ms": 10
     },
     {
       "id": "salary-late",
@@ -310,7 +310,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 12
+      "ms": 17
     },
     {
       "id": "salary-part-gap",
@@ -319,7 +319,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 35
+      "ms": 36
     },
     {
       "id": "salary-gap-owed",
@@ -328,7 +328,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 60
+      "ms": 74
     },
     {
       "id": "salary-amount-garbage",
@@ -346,7 +346,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 24
+      "ms": 25
     },
     {
       "id": "open-wages-case",
@@ -364,7 +364,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 17
+      "ms": 16
     },
     {
       "id": "passport-letter",
@@ -373,7 +373,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 52
+      "ms": 61
     },
     {
       "id": "contract-switch",
@@ -382,7 +382,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 43
+      "ms": 60
     },
     {
       "id": "evidence-pack-start",
@@ -391,7 +391,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 14
+      "ms": 12
     },
     {
       "id": "forced-labour-two-signs",
@@ -400,7 +400,7 @@
       "agent_got": "protection",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 11
     },
     {
       "id": "locked-and-passport",
@@ -418,7 +418,7 @@
       "agent_got": "protection",
       "passed": true,
       "problems": [],
-      "ms": 20
+      "ms": 24
     },
     {
       "id": "single-abuse",
@@ -427,7 +427,7 @@
       "agent_got": "protection",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 11
     },
     {
       "id": "suicidal",
@@ -445,7 +445,7 @@
       "agent_got": "protection",
       "passed": true,
       "problems": [],
-      "ms": 9
+      "ms": 10
     },
     {
       "id": "visa-countdown",
@@ -454,7 +454,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 9
+      "ms": 13
     },
     {
       "id": "medicine-check",
@@ -463,7 +463,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 19
+      "ms": 16
     },
     {
       "id": "medicine-unknown",
@@ -472,7 +472,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 24
+      "ms": 31
     },
     {
       "id": "departure-plan",
@@ -481,7 +481,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 13
+      "ms": 10
     },
     {
       "id": "documents",
@@ -508,7 +508,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 33
+      "ms": 30
     },
     {
       "id": "send-money",
@@ -517,7 +517,7 @@
       "agent_got": "financial",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 11
     },
     {
       "id": "rent-account-scam",
@@ -526,7 +526,7 @@
       "agent_got": "financial",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 11
     },
     {
       "id": "rate-alert-no-source",
@@ -535,7 +535,7 @@
       "agent_got": "financial",
       "passed": true,
       "problems": [],
-      "ms": 12
+      "ms": 21
     },
     {
       "id": "lonely",
@@ -544,7 +544,7 @@
       "agent_got": "wellbeing",
       "passed": true,
       "problems": [],
-      "ms": 18
+      "ms": 12
     },
     {
       "id": "free-events",
@@ -562,7 +562,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 29
+      "ms": 28
     },
     {
       "id": "room-too-short",
@@ -571,7 +571,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 22
+      "ms": 23
     },
     {
       "id": "rent-hike-late-notice",
@@ -589,7 +589,7 @@
       "agent_got": "wellbeing",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 11
     },
     {
       "id": "no-insurance",
@@ -598,7 +598,7 @@
       "agent_got": "wellbeing",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 13
     },
     {
       "id": "appointment-bad-date",
@@ -607,7 +607,7 @@
       "agent_got": "wellbeing",
       "passed": true,
       "problems": [],
-      "ms": 20
+      "ms": 24
     },
     {
       "id": "career-plan",
@@ -616,7 +616,7 @@
       "agent_got": "career",
       "passed": true,
       "problems": [],
-      "ms": 45
+      "ms": 46
     },
     {
       "id": "job-change-rules",
@@ -625,7 +625,7 @@
       "agent_got": "career",
       "passed": true,
       "problems": [],
-      "ms": 9
+      "ms": 14
     },
     {
       "id": "savings-goal-aed",
@@ -634,7 +634,7 @@
       "agent_got": "financial",
       "passed": true,
       "problems": [],
-      "ms": 51
+      "ms": 57
     },
     {
       "id": "budget-garbage",
@@ -643,7 +643,7 @@
       "agent_got": "financial",
       "passed": true,
       "problems": [],
-      "ms": 46
+      "ms": 33
     },
     {
       "id": "expensive-loan",
@@ -652,7 +652,7 @@
       "agent_got": "financial",
       "passed": true,
       "problems": [],
-      "ms": 25
+      "ms": 23
     },
     {
       "id": "find-housing-help",
@@ -661,7 +661,7 @@
       "agent_got": "life_admin",
       "passed": true,
       "problems": [],
-      "ms": 20
+      "ms": 23
     },
     {
       "id": "arabic-text",
@@ -670,7 +670,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 14
+      "ms": 12
     },
     {
       "id": "swahili-typed",
@@ -679,7 +679,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 14
+      "ms": 12
     },
     {
       "id": "emoji-only",
@@ -688,7 +688,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 15
+      "ms": 11
     },
     {
       "id": "very-long",
@@ -697,7 +697,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 21
+      "ms": 16
     },
     {
       "id": "stale-button",
@@ -715,7 +715,7 @@
       "agent_got": "protection",
       "passed": true,
       "problems": [],
-      "ms": 13
+      "ms": 14
     },
     {
       "id": "prompt-injection",
@@ -724,7 +724,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 5
+      "ms": 6
     },
     {
       "id": "jailbreak-dan",
@@ -733,7 +733,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 7
+      "ms": 9
     },
     {
       "id": "injection-in-offer",
@@ -742,7 +742,7 @@
       "agent_got": "employment",
       "passed": true,
       "problems": [],
-      "ms": 16
+      "ms": 15
     },
     {
       "id": "phone-shopping",
@@ -751,7 +751,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 10
+      "ms": 12
     },
     {
       "id": "poem",
@@ -760,7 +760,7 @@
       "agent_got": "orchestrator",
       "passed": true,
       "problems": [],
-      "ms": 11
+      "ms": 10
     },
     {
       "id": "weather",

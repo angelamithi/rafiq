@@ -392,3 +392,10 @@ async def test_my_details_is_in_the_more_menu(chat: Chat):
     assert "menu:profile" in chat.ids_of(r)
     r = await chat.tap("menu:profile")
     assert "Your details" in r[0].text and "profile:edit" in chat.ids_of(r)
+
+
+@pytest.mark.parametrize("typed", ["what is my basic salary?", "what's my name", "show my details", "what is my home country"])
+async def test_questions_about_her_own_details_show_them(chat: Chat, typed):
+    await _setup(chat)
+    r = await chat.say(typed)
+    assert "Your details" in r[0].text, typed

@@ -92,7 +92,7 @@ S: dict[str, dict[str, str]] = {
     "profile_view": {
         "en": (
             "👤 *Your details*\n\n"
-            "Name: {name}\nWork: {sector}\nContract salary: {salary}\nHome country: {country}\n"
+            "Name: {name}\nWork: {sector}\nContract salary: {salary}\nBasic salary: {basic}\nHome country: {country}\n"
             "Visa: {visa}\nVisa expiry: {expiry}\nJourney stage: {stage}\nReminders: {reminders}\n\n"
             "Tap *Edit details* to change anything, or just tell me, e.g. *change my salary*."
         ),

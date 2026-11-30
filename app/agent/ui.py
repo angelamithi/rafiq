@@ -134,6 +134,8 @@ def _profile_values(user: User, lang: str | None) -> dict[str, str]:
         "sector": SECTORS[user.sector]["en"] if user.sector in SECTORS else ns,
         "salary": f"AED {repo.toolkit(user).get('salary'):,}" if user.consent_status == "granted"
         and isinstance(repo.toolkit(user).get("salary"), int) else ns,
+        "basic": f"AED {repo.toolkit(user).get('basic_salary'):,}" if user.consent_status == "granted"
+        and isinstance(repo.toolkit(user).get("basic_salary"), int) else ns,
         "reminders": t("off", lang) if user.notifications_paused else t("on", lang),
     }
 

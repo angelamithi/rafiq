@@ -179,8 +179,8 @@ async def classify(text: str, model: Any, *, timeout: float) -> str:
     wrapped = wrap_untrusted(text[:MAX_CHARS], source="user message")
     try:
         resp = await asyncio.wait_for(model.ainvoke([SystemMessage(SYSTEM), HumanMessage(wrapped.text)]), timeout=timeout)
-    except Exception:
-        log.warning("Intent classification failed or timed out")
+    except Exception as e:  # noqa: BLE001
+        log.warning("Intent classification failed or timed out: %s", type(e).__name__)
         return "none"
     raw = getattr(resp, "text", None)
     if callable(raw):

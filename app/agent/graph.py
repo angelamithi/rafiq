@@ -243,6 +243,17 @@ _EDIT_FIELD = {"name": "name", "salary": "salary", "basic salary": "salary", "co
                "journey stage": "stage", "stage": "stage"}
 
 
+_ASK_MINE = re.compile(
+    r"^\W*(?:what(?:'s| is| are)|whats|show(?: me)?|tell me|how much is|when does)\s+my\s+"
+    r"(?:saved\s+|current\s+)?(name|salary|basic salary|basic|contract salary|pay|details|profile|info|information|"
+    r"job|work|type of work|sector|country|home country|visa|visa expiry|visa type)\b", re.I)
+
+
+def asks_own_details(text: str) -> bool:
+    """'what is my basic salary?' / 'what's my name' -> show her saved details."""
+    return len(text or "") <= 80 and bool(_ASK_MINE.search(text or ""))
+
+
 def edit_request(text: str) -> str | None:
     """'I want to change my name' -> 'name'; 'change my details' -> '' (whole profile); else None."""
     s = text or ""
@@ -293,6 +304,8 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         field = edit_request(state.get("text", ""))
         if field is not None:
             return {"command": f"edit_field:{field}" if field else "edit", "route": "menu"}
+        if user.step == "ready" and not command and asks_own_details(state.get("text", "")):
+            return {"command": "profile", "route": "menu"}
 
     # Someone accepting a trusted-contact invite (often new to Rafiq), or removing themselves.
     if msg.kind == "text" and JOIN_RE.match(state.get("text", "")):
