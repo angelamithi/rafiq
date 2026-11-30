@@ -85,7 +85,7 @@ class Settings(BaseSettings):
     llm_doc_timeout_seconds: int = 45
     # Gemini 3 "thinking" depth. Lower = faster replies. minimal | low | medium | high ; empty = model default
     llm_thinking_level: str = "low"
-    intent_thinking_level: str = "minimal"   # picking 1 of 33 labels needs no deep thinking
+    intent_thinking_level: str = "low"       # picking 1 label needs little thinking ("minimal" isn't supported by every Gemini model)
     intent_timeout_seconds: int = 10
 
     # --- Photos and PDFs ---

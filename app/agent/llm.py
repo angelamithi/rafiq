@@ -31,8 +31,13 @@ def _build(name: str, *, timeout: int, level: str, purpose: str = "main") -> Any
     from app.ops.usage import UsageRecorder
 
     # Every call is priced and logged, and refused once the daily AI budget is used (callers fall back to rules).
-    return init_chat_model(name, temperature=0, timeout=timeout, max_retries=1,
-                           callbacks=[UsageRecorder(purpose, name)], **_extra(name, level))
+    model = init_chat_model(name, temperature=0, timeout=timeout, max_retries=1,
+                            callbacks=[UsageRecorder(purpose, name)], **_extra(name, level))
+    if purpose == "intent" and _extra(name, level):
+        # If this model rejects the thinking level, try once more without one instead of failing every message.
+        plain = init_chat_model(name, temperature=0, timeout=timeout, max_retries=1, callbacks=[UsageRecorder(purpose, name)])
+        return model.with_fallbacks([plain])
+    return model
 
 
 @lru_cache
