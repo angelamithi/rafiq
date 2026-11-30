@@ -58,7 +58,7 @@ def _session(request: Request) -> str:
     raw = request.cookies.get(COOKIE) or ""
     sid, _, sig = raw.partition(".")
     if not sid or not sig or not hmac.compare_digest(sig, _sign(sid)):
-        raise HTTPException(401, "Please enter the demo code")
+        raise HTTPException(401, "Please enter the demo password")
     return sid
 
 
@@ -101,7 +101,7 @@ async def login(body: Login, request: Request) -> JSONResponse:
     if tries > 20:
         raise HTTPException(429, "Too many tries. Try again in an hour.")
     if not s.demo_access_code or not hmac.compare_digest(body.code.strip(), s.demo_access_code):
-        raise HTTPException(403, "That code isn't right")
+        raise HTTPException(403, "That password isn't right")
     sid = secrets.token_hex(16)
     resp = JSONResponse({"ok": True})
     resp.set_cookie(COOKIE, f"{sid}.{_sign(sid)}", max_age=60 * 60 * 24, httponly=True, secure=s.is_production,
