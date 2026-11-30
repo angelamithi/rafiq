@@ -215,3 +215,48 @@ async def test_complaint_draft_reaches_the_demo_as_a_draft(client):
     j = await say(client, button_id="pay:wc_draft")
     drafts = [r for r in j["replies"] if r.get("draft")]
     assert drafts and "MOHRE" in drafts[0]["text"]
+
+
+# ------------------------------------------------------------------ remembered profile, logout
+
+
+async def _finish_setup(c):
+    await say(c, text="hi")
+    await say(c, button_id="consent:yes")
+    for step in ({"text": "Amina"}, {"button_id": "sector:domestic"}, {"button_id": "country:Kenya"},
+                 {"button_id": "salary:skip"}, {"button_id": "summary:ok"}):
+        await say(c, **step)
+
+
+async def test_signing_in_again_continues_as_the_same_person(client):
+    assert (await client.get("/demo/api/session")).json() == {"signed_in": False, "returning": False}
+    await login(client)
+    await _finish_setup(client)
+    assert (await client.get("/demo/api/session")).json()["signed_in"] is True
+    await client.post("/demo/api/logout", json={})
+    assert (await client.get("/demo/api/session")).json() == {"signed_in": False, "returning": True}
+    assert (await client.post("/demo/api/send", json={"text": "hi"})).status_code == 401      # logged out
+    r = await login(client)
+    assert r.json()["returning"] is True
+    j = await say(client, text="hi")
+    assert "privacy" not in j["replies"][0]["text"].lower() and "Amina" in j["replies"][0]["text"]   # welcome back, no setup
+
+
+async def test_start_as_a_new_user_forgets_this_browser(client):
+    await login(client)
+    await _finish_setup(client)
+    await client.post("/demo/api/logout", json={"forget": True})
+    assert (await client.get("/demo/api/session")).json() == {"signed_in": False, "returning": False}
+    await login(client)
+    j = await say(client, text="hi")
+    assert "privacy" in j["replies"][0]["text"].lower()                   # fresh setup
+
+
+async def test_device_cookie_alone_grants_nothing(client):
+    await login(client)
+    device = client.cookies.get("rafiq_demo_device")
+    client.cookies.clear()
+    client.cookies.set("rafiq_demo_device", device, path="/demo")
+    assert (await client.post("/demo/api/send", json={"text": "hi"})).status_code == 401
+    client.cookies.set("rafiq_demo_device", "f" * 32 + ".forged", path="/demo")
+    assert (await client.get("/demo/api/session")).json()["returning"] is False

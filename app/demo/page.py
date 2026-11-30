@@ -19,6 +19,9 @@ header{background:#fff;border-bottom:1px solid var(--line);padding:10px 22px;dis
 .tabs{margin-left:auto;display:none;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
 .tabs button{border:0;background:transparent;color:var(--muted);padding:6px 16px;border-radius:999px;cursor:pointer;font-weight:600;font-size:14px}
 .tabs button.on{background:#fff;color:var(--deep);box-shadow:0 1px 3px rgba(0,0,0,.08)}
+.logout{display:none;margin-left:10px;border:1px solid var(--line);background:#fff;color:var(--muted);border-radius:999px;padding:7px 14px;font-weight:600;font-size:13.5px;cursor:pointer}
+.logout:hover{color:var(--deep);border-color:var(--brand)}
+.newuser{display:none;margin-top:14px;background:none;border:0;color:var(--brand);font-weight:600;font-size:13.5px;cursor:pointer;padding:0;text-align:left}
 main{flex:1;display:flex;justify-content:center;padding:28px 18px;min-height:0}
 /* sign-in */
 #login{width:100%;max-width:940px;display:grid;grid-template-columns:1.05fr 1fr;background:#fff;border-radius:22px;overflow:hidden;box-shadow:var(--shadow);border:1px solid var(--line);margin:auto 0}
@@ -94,7 +97,8 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
 </style></head><body>
 <header><img class="logo" src="data:image/png;base64,__ICON__" alt="">
 <div class="brand"><b>Rafiq</b><span>AI employment protection agent for workers in the UAE</span></div>
-<div class="tabs" id="tabs"><button id="tChat" class="on">Chat</button><button id="tImpact">Impact</button></div></header>
+<div class="tabs" id="tabs"><button id="tChat" class="on">Chat</button><button id="tImpact">Impact</button></div>
+<button class="logout" id="logout" type="button" title="Sign out of this browser">Log out</button></header>
 <main>
 <section id="login">
  <div class="hero"><img src="data:image/png;base64,__ICON__" alt="Rafiq">
@@ -106,13 +110,14 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
    <li><i>✓</i>Free legal help, in the worker's own language</li></ul>
  </div>
  <div class="form">
-  <h2>Welcome to Rafiq</h2>
-  <p class="sub">Sign in to try Rafiq in your browser. It's the same agent that runs on WhatsApp and Telegram.</p>
+  <h2 id="lhead">Welcome to Rafiq</h2>
+  <p class="sub" id="lsub">Sign in to try Rafiq in your browser. It's the same agent that runs on WhatsApp and Telegram.</p>
   <label for="code">Password</label>
   <div class="pw"><input id="code" type="password" autocomplete="current-password" placeholder="Enter the password">
    <button type="button" id="show" aria-label="Show password">Show</button></div>
   <div class="err" id="lerr" role="alert"></div>
   <button class="btn" id="go">Open the demo →</button>
+  <button type="button" class="newuser" id="newuser">Not you? Start as a new user</button>
   <p class="fine">Don't have a password? Ask the Rafiq team. Your session stays private to this browser.</p>
  </div>
 </section>
@@ -182,7 +187,14 @@ $("file").onchange=()=>{const f=$("file").files[0];if(!f)return;if(f.size>3e6){a
 $("loc").onclick=()=>post({latitude:25.2048,longitude:55.2708},"📍 Sample location (Dubai)");
 $("hi").onclick=()=>post({text:"hi"},"hi");
 STARTERS.forEach(([l,d,v,flag])=>{const k=document.createElement("button");k.type="button";k.className="scn"+(flag?" flag":"");k.innerHTML="<b>"+esc(l)+"</b><span>"+esc(d)+"</span>";k.onclick=()=>post({text:v},v);$("starters").appendChild(k)});
-function showApp(){$("login").style.display="none";$("app").style.display="flex";$("tabs").style.display="flex"}
+function showApp(){$("login").style.display="none";$("app").style.display="flex";$("tabs").style.display="flex";$("logout").style.display="inline-block"}
+function returningView(on){$("lhead").textContent=on?"Welcome back":"Welcome to Rafiq";
+ $("lsub").textContent=on?"Sign in to continue where you left off. Rafiq remembers your details on this browser.":"Sign in to try Rafiq in your browser. It's the same agent that runs on WhatsApp and Telegram.";
+ $("newuser").style.display=on?"block":"none"}
+(async()=>{try{const r=await fetch("/demo/api/session",{credentials:"same-origin"});const j=await r.json();
+ if(j.signed_in){showApp();post({text:"hi"},"hi")}else returningView(j.returning)}catch(e){}})();
+$("logout").onclick=async()=>{await fetch("/demo/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:"{}",credentials:"same-origin"}).catch(()=>{});location.reload()};
+$("newuser").onclick=async()=>{await fetch("/demo/api/logout",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({forget:true}),credentials:"same-origin"}).catch(()=>{});returningView(false);$("code").focus()};
 $("show").onclick=()=>{const i=$("code"),s=i.type==="password";i.type=s?"text":"password";$("show").textContent=s?"Hide":"Show";i.focus()};
 $("go").onclick=async()=>{$("lerr").textContent="";$("go").disabled=true;
  try{const r=await fetch("/demo/api/login",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({code:$("code").value}),credentials:"same-origin"});

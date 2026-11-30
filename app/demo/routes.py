@@ -66,12 +66,31 @@ def _sign(sid: str) -> str:
     return hmac.new(key, f"demo:{sid}".encode(), hashlib.sha256).hexdigest()[:32]
 
 
+def _valid(raw: str | None) -> str | None:
+    sid, _, sig = (raw or "").partition(".")
+    if not sid or not sig or len(sid) != 32 or not hmac.compare_digest(sig, _sign(sid)):
+        return None
+    return sid
+
+
 def _session(request: Request) -> str:
-    raw = request.cookies.get(COOKIE) or ""
-    sid, _, sig = raw.partition(".")
-    if not sid or not sig or not hmac.compare_digest(sig, _sign(sid)):
+    sid = _valid(request.cookies.get(COOKIE))
+    if not sid:
         raise HTTPException(401, "Please enter the demo password")
     return sid
+
+
+# The device cookie remembers which demo profile this browser used, so signing in
+# again (after a logout, a closed tab or a server restart) continues as the same
+# person instead of starting setup from scratch. It grants nothing on its own:
+# the password is still needed. "Start as a new user" forgets it.
+DEVICE = "rafiq_demo_device"
+SESSION_AGE, DEVICE_AGE = 7 * 86400, 30 * 86400
+
+
+def _cookie(resp: JSONResponse, name: str, sid: str, age: int) -> None:
+    resp.set_cookie(name, f"{sid}.{_sign(sid)}", max_age=age, httponly=True, secure=get_settings().is_production,
+                    samesite="strict", path="/demo")
 
 
 def _enabled() -> None:
@@ -114,10 +133,34 @@ async def login(body: Login, request: Request) -> JSONResponse:
         raise HTTPException(429, "Too many tries. Try again in an hour.")
     if not s.demo_access_code or not hmac.compare_digest(body.code.strip(), s.demo_access_code):
         raise HTTPException(403, "That password isn't right")
-    sid = secrets.token_hex(16)
+    known = _valid(request.cookies.get(DEVICE))
+    sid = known or secrets.token_hex(16)
+    resp = JSONResponse({"ok": True, "returning": bool(known)})
+    _cookie(resp, COOKIE, sid, SESSION_AGE)
+    _cookie(resp, DEVICE, sid, DEVICE_AGE)
+    return resp
+
+
+@router.get("/demo/api/session")
+async def session_state(request: Request) -> JSONResponse:
+    """Lets the page skip the sign-in screen while the session is still valid."""
+    _enabled()
+    return JSONResponse({"signed_in": bool(_valid(request.cookies.get(COOKIE))),
+                         "returning": bool(_valid(request.cookies.get(DEVICE)))},
+                        headers={"Cache-Control": "no-store"})
+
+
+class Logout(BaseModel):
+    forget: bool = False
+
+
+@router.post("/demo/api/logout")
+async def logout(body: Logout) -> JSONResponse:
+    _enabled()
     resp = JSONResponse({"ok": True})
-    resp.set_cookie(COOKIE, f"{sid}.{_sign(sid)}", max_age=60 * 60 * 24, httponly=True, secure=s.is_production,
-                    samesite="strict", path="/demo")
+    resp.delete_cookie(COOKIE, path="/demo")
+    if body.forget:                       # "Start as a new user": the next sign-in gets a fresh profile
+        resp.delete_cookie(DEVICE, path="/demo")
     return resp
 
 
