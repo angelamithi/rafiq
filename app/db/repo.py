@@ -218,6 +218,9 @@ def _toolkit_export(u: User) -> dict[str, str | None]:
     return {
         "employer": d.get("employer"),
         "monthly_salary": f"AED {d['salary']}" if d.get("salary") else None,
+        "basic_salary": f"AED {d['basic_salary']}" if d.get("basic_salary") else None,
+        "last_overtime_estimate": f"AED {d['ot_last']['total']}" if isinstance(d.get("ot_last"), dict) else None,
+        "last_gratuity_estimate": f"AED {d['gr_last']['amount']}" if isinstance(d.get("gr_last"), dict) else None,
         "job_start": d.get("job_start"),
         "trusted_contact": f"{d.get('contact_name')} ({d.get('contact_channel')})" if d.get("contact_address") else None,
         "rate_alert": f"1 AED >= {rate.get('target')} {rate.get('cur')}" if rate.get("target") else None,

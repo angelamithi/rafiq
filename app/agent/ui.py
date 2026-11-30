@@ -215,7 +215,8 @@ def export_message(lang: str | None, user: User) -> Outgoing:
         lines.append(f"• {t('field_salary_record', lang)}: {data['salary_record'] or ns}")
     if data.get("wellbeing_checkins"):
         lines.append(f"• {t('field_wellbeing', lang)}: {t('on' if data['wellbeing_checkins'] == 'on' else 'off', lang)}")
-    for key in ("employer", "monthly_salary", "job_start", "trusted_contact", "rate_alert"):
+    for key in ("employer", "monthly_salary", "basic_salary", "last_overtime_estimate", "last_gratuity_estimate",
+                "job_start", "trusted_contact", "rate_alert"):
         if data.get(key):
             lines.append(f"• {t('field_' + key, lang)}: {data[key]}")
     lines.append(f"• {t('field_vault', lang)}")

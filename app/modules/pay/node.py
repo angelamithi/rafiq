@@ -19,6 +19,7 @@ from app.channels.base import Button, ListMenu, ListRow, Outgoing
 from app.db import repo
 from app.i18n import MONTHS, t
 from app.modules.pay import amounts as am
+from app.modules.pay import guided
 from app.modules.pay import overtime as ot
 from app.modules.pay import wagecheck as wc
 from app.modules.pay import content  # noqa: F401  (registers the text)
@@ -126,8 +127,18 @@ def complaint_draft(user, problem: str, lang: str | None) -> list[Outgoing]:  # 
         details = t("pay_d_unpaid", lang, months=", ".join(missing)) if missing else t("pay_d_unpaid_none", lang)
         if (total := am.gaps(user)[1]) > 0:
             details = details.replace("about AED [amount]", f"about AED {total:,} (from my own records)")
+    tk = repo.toolkit(user)
+    # Pre-fill from her own earlier calculations, so the draft carries the numbers, not blanks.
+    if problem == "hours" and isinstance(o := tk.get("ot_last"), dict):
+        details = t("pay_d_hours_calc", lang, hours=ot._m(o["hours"] + o["night"]), basic=ot._m(o["basic"]), total=ot._m(o["total"]),
+                    night=t("pay_d_hours_calc_night", lang, n=ot._m(o["night"])) if o["night"] else "",
+                    rest=t("pay_d_hours_calc_rest", lang, n=ot._m(o["rest"])) if o["rest"] else "",
+                    night_rate=t("pay_d_hours_calc_night_rate", lang) if o["night"] else "")
+    if problem == "final" and isinstance(g := tk.get("gr_last"), dict):
+        details = t("pay_d_final_calc", lang, years=_fmt(g["years"]), basic=f"{int(g['basic']):,}", amount=f"{int(g['amount']):,}")
+    employer = tk.get("employer") or t("pay_employer_placeholder", lang)
     body = t("pay_draft_body", lang, subject=t(f"pay_d_{problem}_subject", lang), name=name, details=details,
-             request=t(f"pay_d_{problem}_request", lang))
+             request=t(f"pay_d_{problem}_request", lang), employer=employer)
     return [Outgoing(text=t("pay_draft_head", lang)), Outgoing(text=body, keep_english=True, draft_title="MOHRE complaint draft"),
             Outgoing(text=t("pay_draft_tail", lang), buttons=_back(lang, Button(id="pay:how", title=t("btn_how_to_complain", lang))))]
 
@@ -156,11 +167,15 @@ def gratuity_estimate(text: str, lang: str | None) -> Outgoing | None:
         return None
     if years < 1:
         return Outgoing(text=t("pay_gratuity_under_year", lang, years=_fmt(years)), buttons=_back(lang))
-    days = 21 * min(years, 5) + 30 * max(0.0, years - 5)
-    amount = min(salary / 30 * days, salary * 24)   # capped at 2 years' pay
+    days, amount = gratuity_amount(salary, years)
     return Outgoing(text=_with_footer(t("pay_gratuity_result", lang, salary=_fmt(salary), years=_fmt(years),
                                         amount=f"{amount:,.0f}", days=_fmt(round(days, 1))), lang),
-                    buttons=_back(lang))
+                    buttons=[Button(id="pay:c:final", title=t("btn_gr_unpaid", lang)), *_back(lang)][:3])
+
+
+def gratuity_amount(salary: float, years: float) -> tuple[float, float]:
+    days = 21 * min(years, 5) + 30 * max(0.0, years - 5)
+    return days, min(salary / 30 * days, salary * 24)   # capped at 2 years' pay
 
 
 # ---------------------------------------------------------------- amounts (promised vs received)
@@ -250,6 +265,68 @@ async def _payslip(state: AgentState, config: RunnableConfig, today: date) -> di
     return _out(state, Outgoing(text="\n\n".join(body), buttons=buttons), events=_events(state, ("payslip_read", "ok")))
 
 
+# ---------------------------------------------------------------- guided calculators: results
+
+def _ot_result(state: AgentState, o: "ot.Overtime", lang: str | None) -> dict[str, Any]:
+    repo.update_toolkit(state["user"], ot_last={"basic": o.basic, "hours": o.hours, "night": o.night, "rest": o.rest_days,
+                                                "total": round(o.total, 2)})     # pre-fills an hours complaint
+    return _out(state, Outgoing(text=ot.result_text(o, t, lang)),
+                Outgoing(text=t("ot_next", lang, total=ot._m(round(o.total, 2))),
+                         buttons=[Button(id="pay:c:hours", title=t("btn_ot_unpaid", lang)),
+                                  Button(id="pay:ot", title=t("btn_ot_again", lang)),
+                                  Button(id="menu:pay", title=t("btn_pay_menu", lang))]),
+                events=_events(state, ("overtime_estimate", "over_limit" if o.over_limit else "ok")))
+
+
+def _wc_result(state: AgentState, user, agreed: int, got: int, src: str, month: str, lang: str | None) -> dict[str, Any]:  # type: ignore[no-untyped-def]
+    msgs, draft = wc.check(user, agreed, got, src, month, lang, month_label, is_domestic(user))
+    repo.update_toolkit(user, wage_check=draft)
+    return _out(state, *msgs, events=_events(state, ("wage_check", "shortfall" if draft else "no_shortfall")))
+
+
+def _one_shot(state: AgentState, user, flow: str, text: str, today: date, lang: str | None) -> dict[str, Any] | None:  # type: ignore[no-untyped-def]
+    """'1500 20 4 1' / 'contract 1800 received 1000' / '2000 3.5' at the first question: answer straight away."""
+    if len(_NUM.findall(text or "")) < 2:
+        return None
+    if flow == "ot":
+        o = ot.parse(text)
+        return _ot_result(state, o, lang) if o else None
+    if flow == "wc":
+        agreed, got, src = wc.parse(text, am.contract_salary(user))
+        if agreed is None or got is None:
+            return None
+        return _wc_result(state, user, agreed, got, src, wc.month_for(text, today), lang)
+    est = gratuity_estimate(text, lang)
+    if est is None:
+        return None
+    nums = [float(n.replace(",", "")) for n in _NUM.findall(text)]
+    _save_gr(user, nums[0], nums[1])
+    return _out(state, est, events=_events(state, ("gratuity_estimate", "ok")))
+
+
+def _save_gr(user, basic: float, years: float) -> None:  # type: ignore[no-untyped-def]
+    if years >= 1:
+        repo.update_toolkit(user, gr_last={"basic": basic, "years": years, "amount": round(gratuity_amount(basic, years)[1])})
+
+
+def _finish_guided(state: AgentState, user, d: dict, today: date, lang: str | None) -> dict[str, Any]:  # type: ignore[no-untyped-def]
+    a, flow = d["answers"], d["flow"]
+    if flow == "ot":
+        if a["hours"] + a["night"] + a["rest"] == 0:
+            return _out(state, Outgoing(text=t("q_nothing_to_calc", lang), buttons=_back(lang)))
+        return _ot_result(state, ot.Overtime(float(a["basic"]), float(a["hours"]), float(a["night"]), float(a["rest"])), lang)
+    if flow == "wc":
+        saved = am.contract_salary(user)
+        src = "contract" if saved and saved == a["agreed"] else "said"
+        month = d.get("extra", {}).get("month") or wc.month_for("", today)
+        return _wc_result(state, user, int(a["agreed"]), int(a["got"]), src, month, lang)
+    est = gratuity_estimate(f"{a['basic']} {a['years']}", lang)
+    if est:
+        _save_gr(user, float(a["basic"]), float(a["years"]))
+    return _out(state, est or Outgoing(text=t("pay_gratuity_bad", lang), buttons=_back(lang)),
+                events=_events(state, ("gratuity_estimate", "ok")))
+
+
 # ---------------------------------------------------------------- the node
 
 async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
@@ -262,6 +339,21 @@ async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     today: date = ctx(config).get("today") or date.today()
     authorize(NODE, "get_own_pay")
     action = bid.removeprefix("pay:") if bid.startswith("pay:") else ""
+
+    # ---- guided questions (overtime, wage check, gratuity): one answer at a time
+    if guided.active(user) and (action.startswith("q:") or (cmd == "gratuity_input" and msg.kind == "text" and text and not bid)):
+        authorize(NODE, "update_own_pay")
+        flow = guided.state(user)["flow"]
+        raw = action[2:] if action.startswith("q:") else text
+        if not action.startswith("q:") and user.step == f"pay:{flow}:{guided.FLOWS[flow][0]}":
+            done = _one_shot(state, user, flow, raw, today, lang)     # everything typed in one message still works
+            if done is not None:
+                guided.clear(user)
+                return done
+        msgs, finished = guided.answer(user, raw, lang)
+        if finished is None:
+            return _out(state, *msgs)
+        return _finish_guided(state, user, finished, today, lang)
 
     # ---- salary amounts and payslips (answers to a question we asked)
     if cmd == "gratuity_input" and not bid and user.step in (AWAIT_SALARY, AWAIT_AMOUNT, AWAIT_SLIP):
@@ -326,13 +418,15 @@ async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
 
     # ---- Wage check: the flagship workflow (app/modules/pay/wagecheck.py)
     if action == "wc":
-        user.step = AWAIT_WC
-        return _out(state, Outgoing(text=t("wc_need_both", lang), buttons=_back(lang)))
+        authorize(NODE, "update_own_pay")
+        return _out(state, *guided.start(user, "wc", lang, {"month": wc.month_for("", today),
+                                                            "month_label": month_label(wc.month_for("", today), lang)}))
     if cmd == "wage_check" and msg.kind == "text" and not bid:
         authorize(NODE, "update_own_pay")
         msgs, draft = wc.start(user, text, today, lang, month_label, is_domestic(user))
-        if draft is None and "Send both amounts" in msgs[0].text:
-            user.step = AWAIT_WC                                  # missing an amount: wait for both
+        if draft is None and "Send both amounts" in msgs[0].text:     # missing an amount: ask for it, one question at a time
+            month = wc.month_for(text, today)
+            return _out(state, *guided.start(user, "wc", lang, {"month": month, "month_label": month_label(month, lang)}))
         repo.update_toolkit(user, wage_check=draft)
         return _out(state, *msgs, events=_events(state, ("wage_check", "shortfall" if draft else "no_shortfall_or_missing")))
     if action.startswith("wc_ded:") and isinstance(repo.toolkit(user).get("wage_check"), dict):
@@ -417,13 +511,13 @@ async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if action == "ot" or cmd == "overtime_calc":
         if is_domestic(user):
             return _out(state, Outgoing(text=t("ot_domestic", lang), buttons=_back(lang)))
-        user.step = AWAIT_OT
-        return _out(state, Outgoing(text=t("ot_ask", lang), buttons=_back(lang)))
+        authorize(NODE, "update_own_pay")
+        return _out(state, *guided.start(user, "ot", lang))
     if action == "gratuity" or cmd == "gratuity":
         if is_domestic(user):
             return _out(state, Outgoing(text=t("pay_gratuity_domestic", lang), buttons=_back(lang)))
-        user.step = AWAIT_GRATUITY
-        return _out(state, Outgoing(text=t("pay_gratuity", lang), buttons=_back(lang)))
+        authorize(NODE, "update_own_pay")
+        return _out(state, *guided.start(user, "gr", lang))
     if action == "proof":
         return _out(state, proof_message(lang))
     return _out(state, pay_menu(lang))

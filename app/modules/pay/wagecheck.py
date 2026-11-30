@@ -133,7 +133,13 @@ def start(user, text: str, today: date, lang: str | None, month_label: Any, dome
     agreed, got, src = parse(text, saved)
     if agreed is None or got is None:
         return [Outgoing(text=t("wc_need_both", lang))], None
-    month = month_for(text, today)
+    return check(user, agreed, got, src, month_for(text, today), lang, month_label, domestic)
+
+
+def check(user, agreed: int, got: int, src: str, month: str, lang: str | None, month_label: Any,  # type: ignore[no-untyped-def]
+          domestic: bool) -> tuple[list[Outgoing], dict | None]:
+    """Compare agreed and received for one month (used by free text and by the guided questions)."""
+    saved = am.contract_salary(user)
     if got >= agreed:
         am.record_received(user, month, got)
         return [Outgoing(text=t("wc_none", lang, month=month_label(month, lang)))], None

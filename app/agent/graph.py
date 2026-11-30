@@ -291,11 +291,18 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return {"command": command, "route": "money"}
     if user.consent_status == "granted" and (prefix in PREFIX_ROUTES or bid == "menu:grow"):
         return {"command": "hub" if bid == "menu:grow" else command, "route": PREFIX_ROUTES.get(prefix, "services")}
-    if user.step == "pay:await_wc" and msg.kind == "text" and user.consent_status == "granted" and not command in ("menu", "stop", "start"):
-        return {"command": "gratuity_input", "route": "pay"}     # the two amounts for a wage check
+    if user.step.startswith(("pay:await_wc", "pay:ot:", "pay:wc:", "pay:gr:")) and msg.kind == "text" \
+            and user.consent_status == "granted":
+        # An answer to a calculator question. A different request without numbers ("overtime", "menu")
+        # leaves the question; numbers are always an answer ("contract 1800" is not the Contract Shield).
+        has_num = any(ch.isdigit() for ch in state.get("text", ""))
+        if command in ("menu", "stop", "start", "greeting", "help", "privacy", "export", "delete") or (command and not has_num):
+            user.step = "ready"
+        else:
+            return {"command": "gratuity_input", "route": "pay"}
     step_prefix = user.step.split(":", 1)[0]
     if step_prefix in PREFIX_ROUTES and ":" in user.step and user.consent_status == "granted":
-        if msg.kind == "text" and command and not user.step.startswith(("rnw:sms:", "pay:await_wc")):
+        if msg.kind == "text" and command and not user.step.startswith(("rnw:sms:", "pay:await_wc", "pay:ot:", "pay:wc:", "pay:gr:")):
             user.step = "ready"
         else:
             return {"command": "step_input", "route": PREFIX_ROUTES[step_prefix]}

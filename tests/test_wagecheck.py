@@ -48,7 +48,7 @@ async def test_agreed_deduction_is_not_counted_as_owed(chat: Chat):
 async def test_missing_amount_asks_for_both(chat: Chat):
     await onboard(chat)
     r = await chat.say("my boss paid me less salary than agreed again")
-    assert "Send both amounts" in r[0].text
+    assert "Question 1 of 2" in r[0].text and "contract" in r[0].text      # asks for what's missing, one at a time
 
 
 async def test_wage_check_from_the_menu_and_after_missing_amounts(chat: Chat):
@@ -58,8 +58,8 @@ async def test_wage_check_from_the_menu_and_after_missing_amounts(chat: Chat):
     r = await chat.tap("menu:pay")
     assert "pay:wc" in chat.ids_of(r)
     r = await chat.tap("pay:wc")
-    assert "Send both amounts" in r[0].text
-    r = await chat.say("contract 1800, received 1000")
+    assert "Question 1 of 2" in r[0].text
+    r = await chat.say("contract 1800, received 1000")              # both in one message still works
     assert "Potential shortfall: *AED 800*" in r[0].text
     await chat.say("my boss paid me less salary than agreed again")   # missing amounts -> waits for them
     r = await chat.say("agreed 2000 got 1500")

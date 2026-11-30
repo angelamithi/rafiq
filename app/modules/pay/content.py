@@ -155,7 +155,7 @@ STRINGS: dict[str, dict[str, str]] = {
             "Name: {name}\n"
             "Emirates ID or passport number: [your number]\n"
             "Work permit (labour card) number: [if you have it]\n"
-            "Employer: [company or employer name]\n"
+            "Employer: {employer}\n"
             "Job: [your job title]\n\n"
             "{details}\n\n"
             "I request: {request}\n\n"
@@ -175,6 +175,13 @@ STRINGS: dict[str, dict[str, str]] = {
     "pay_d_passport_request": {"en": "the return of my passport."},
     "pay_d_hours_subject": {"en": "working hours, rest days and overtime"},
     "pay_d_hours": {"en": "I work about [number] hours a day and [number] days a week. I do not get [a weekly rest day / overtime pay]. This has happened since [date]."},
+    "pay_d_hours_calc": {"en": "In [month], I worked about {hours} overtime hours{night}{rest}. Using MOHRE's formula (basic salary AED {basic} ÷ 30 ÷ 8 per hour, +25% for overtime{night_rate}), I calculate I am owed at least AED {total}, which was not paid. My normal hours are [number] a day."},
+    "pay_d_hours_calc_night": {"en": ", including {n} hours between 10pm and 4am"},
+    "pay_d_hours_calc_rest": {"en": ", and I worked {n} rest day(s) without another day off"},
+    "pay_d_hours_calc_night_rate": {"en": ", +50% between 10pm and 4am"},
+    "pay_d_final_calc": {"en": "My work ended on [date]. I worked for this employer for about {years} years, from [start date], on a basic salary of AED {basic}. I have not received my end-of-service gratuity, which I estimate at about AED {amount} by the law's formula, or my [unused leave pay / last salary]."},
+    "pay_employer_placeholder": {"en": "[company or employer name]"},
+    "btn_gr_unpaid": {"en": "It wasn't paid"},
     "pay_d_hours_request": {"en": "working hours and rest days as set by law and my contract, and payment for my overtime."},
     "pay_d_contract_subject": {"en": "conditions different from my contract"},
     "pay_d_contract": {"en": "My contract says [what the contract says], but in practice [what really happens]. This started on [date]."},

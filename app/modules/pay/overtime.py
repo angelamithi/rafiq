@@ -56,6 +56,8 @@ STRINGS: dict[str, dict[str, str]] = {
         "a separate law (Decree-Law 9 of 2022). Your hours and rest are set by that law and your contract. "
         "If you work very long hours without rest, call MOHRE's free line *80084* for advice.")},
     "btn_ot_complaint": {"en": "Draft hours complaint"},
+    "ot_next": {"en": "Was this *AED {total}* paid with your salary? If it wasn't, I can draft a complaint for you to review. Nothing is sent unless you choose to."},
+    "btn_ot_unpaid": {"en": "It wasn't paid"},
     "btn_ot_again": {"en": "Calculate again"},
 }
 S.update(STRINGS)

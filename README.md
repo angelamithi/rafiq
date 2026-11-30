@@ -171,6 +171,8 @@ Code: `app/modules/pay/wagecheck.py` (detection, parsing, steps 1–4) and `app/
 
 **Overtime calculator** (type *overtime calculator*, or Pay & Rights → Overtime calculator). Private sector, Article 19 of Decree-Law 33 of 2021, with MOHRE's own formula: hourly wage = basic salary ÷ 30 ÷ 8; extra hours +25%, 10pm–4am +50% (not shift workers), rest day without a day off = the day's wage +50%. Warns when overtime averages more than 2 hours a day (the legal limit; 144 hours every 3 weeks in total). Domestic workers get their own rules instead. Rules only, always "at least", with a button to draft an hours complaint.
 
+**Guided calculators** (`app/modules/pay/guided.py`). Overtime, the wage check and gratuity ask *one question at a time* ("Question 2 of 4") with tap answers for the common cases, reuse what Rafiq already knows (saved basic/contract salary, job start date), and understand everyday answers ("none", "2 hours a day for 22 days", "3 years 6 months"). Everything in one message ("1500 20 4 1") still works. Results lead straight to the next step: "It wasn't paid" opens a complaint draft **pre-filled with her own numbers** (hours, rates, amount owed, employer), so she isn't left with blanks.
+
 ## Replies in her language
 
 Rafiq answers in the language she writes or speaks: Swahili, Hindi, Urdu, Bengali, Nepali, Tagalog, Arabic, Malayalam, Tamil, Amharic and more (`app/media/translate.py`). The rules, routing and safety checks still run in English:

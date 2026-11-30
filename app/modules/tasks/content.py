@@ -372,6 +372,9 @@ STRINGS: dict[str, dict[str, str]] = {
     # ------------------------------------------------------------------ export labels
     "field_employer": {"en": "Employer"},
     "field_monthly_salary": {"en": "Monthly salary"},
+    "field_basic_salary": {"en": "Basic salary"},
+    "field_last_overtime_estimate": {"en": "Last overtime estimate"},
+    "field_last_gratuity_estimate": {"en": "Last gratuity estimate"},
     "field_job_start": {"en": "Job start"},
     "field_trusted_contact": {"en": "Trusted contact"},
     "field_rate_alert": {"en": "Rate alert"},
