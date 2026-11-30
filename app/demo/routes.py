@@ -13,11 +13,21 @@ Security:
 
 from __future__ import annotations
 
+import asyncio
 import base64
 import hashlib
 import hmac
+import json
+import logging
+import os
 import secrets
+import shutil
+import sys
+import tempfile
+import time
 import uuid
+from datetime import datetime, timezone
+from pathlib import Path
 from typing import Any
 
 from fastapi import APIRouter, HTTPException, Request
@@ -26,6 +36,8 @@ from pydantic import BaseModel, Field
 
 from app.channels.base import Incoming
 from app.config import get_settings
+
+log = logging.getLogger(__name__)
 
 COOKIE = "rafiq_demo"
 router = APIRouter()
@@ -203,12 +215,79 @@ async def impact(request: Request) -> JSONResponse:
     async with sessionmaker()() as s:
         all_time = await compute(s)
         last30 = await compute(s, 30)
-    report = None
-    try:
-        from pathlib import Path
+    return JSONResponse({"all_time": all_time, "last_30_days": last30, "eval": await _eval_latest()})
 
-        p = Path(__file__).resolve().parents[2] / "evals" / "report.md"
-        report = p.read_text().split("\n\n")[1] if p.exists() else None
-    except OSError:
-        pass
-    return JSONResponse({"all_time": all_time, "last_30_days": last30, "eval": report})
+
+# ---------------------------------------------------------------- evaluation: run it from the page
+#
+# The eval suite (evals/cases.py) runs in a separate process with its own throwaway
+# database and no AI calls (offline mode), so it can never touch real users or the budget.
+# One run at a time for the whole service, and a fresh run at most every EVAL_COOLDOWN
+# seconds; in between, the last result is shown.
+
+EVAL_LAST, EVAL_LOCK, EVAL_COOLDOWN, EVAL_TIMEOUT = "demo:eval:last", "demo:eval:running", 300, 150
+ROOT = Path(__file__).resolve().parents[2]
+
+
+def _bundled_eval() -> dict[str, Any] | None:
+    try:
+        data = json.loads((ROOT / "evals" / "report.json").read_text())
+    except (OSError, ValueError):
+        return None
+    res = data.get("results", [])
+    return {"passed": sum(r["passed"] for r in res), "total": len(res), "failed": [r["id"] for r in res if not r["passed"]],
+            "mode": data.get("meta", {}).get("mode", "offline"), "ran_at": None, "seconds": None, "source": "bundled"}
+
+
+async def _eval_latest() -> dict[str, Any] | None:
+    raw = await _store.r.get(EVAL_LAST)
+    if raw:
+        return json.loads(raw)
+    return _bundled_eval()
+
+
+async def _run_eval_process() -> dict[str, Any]:
+    out = Path(tempfile.mkdtemp(prefix="rafiq-evalrun-"))
+    # Minimal environment: no tokens or keys from this server reach the eval process.
+    env = {k: v for k, v in os.environ.items() if k in ("PATH", "HOME", "LANG", "LC_ALL", "PYTHONPATH", "TZ")}
+    env["PYTHONPATH"] = str(ROOT)
+    started = time.monotonic()
+    proc = await asyncio.create_subprocess_exec(sys.executable, str(ROOT / "scripts" / "run_evals.py"), "--out", str(out),
+                                                cwd=str(ROOT), env=env, stdout=asyncio.subprocess.DEVNULL,
+                                                stderr=asyncio.subprocess.DEVNULL)
+    try:
+        await asyncio.wait_for(proc.wait(), EVAL_TIMEOUT)
+    except asyncio.TimeoutError:
+        proc.kill()
+        raise HTTPException(504, "The evaluation took too long. Please try again later.")
+    try:
+        data = json.loads((out / "report.json").read_text())
+    except (OSError, ValueError):
+        log.warning("Eval run produced no report (exit %s)", proc.returncode)
+        raise HTTPException(500, "The evaluation couldn't finish. Please try again later.")
+    finally:
+        shutil.rmtree(out, ignore_errors=True)
+    res = data.get("results", [])
+    return {"passed": sum(r["passed"] for r in res), "total": len(res), "failed": [r["id"] for r in res if not r["passed"]],
+            "mode": data.get("meta", {}).get("mode", "offline"), "seconds": round(time.monotonic() - started, 1),
+            "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "live"}
+
+
+@router.post("/demo/api/eval")
+async def run_eval(request: Request) -> JSONResponse:
+    _enabled()
+    _session(request)
+    last = await _store.r.get(EVAL_LAST)
+    if last:
+        prev = json.loads(last)
+        age = (datetime.now(timezone.utc) - datetime.fromisoformat(prev["ran_at"])).total_seconds()
+        if age < EVAL_COOLDOWN:
+            return JSONResponse({**prev, "recent": True})
+    if not await _store.r.set(EVAL_LOCK, "1", ex=EVAL_TIMEOUT + 30, nx=True):
+        raise HTTPException(409, "An evaluation is already running. Please try again in a minute.")
+    try:
+        result = await _run_eval_process()
+        await _store.r.set(EVAL_LAST, json.dumps(result), ex=30 * 86400)
+        return JSONResponse(result)
+    finally:
+        await _store.r.delete(EVAL_LOCK)

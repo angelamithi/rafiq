@@ -49,6 +49,9 @@ class Outgoing(BaseModel):
     file_mime: str | None = None
     # Stays in English even when replies are translated (complaint drafts, letters: officials need this version).
     keep_english: bool = False
+    # A draft the worker will copy or send on (e.g. a complaint letter). The web demo shows
+    # Copy and Open-in-Word buttons under it; on WhatsApp/Telegram she long-presses to copy.
+    draft_title: str | None = None
 
     def all_option_ids(self) -> list[str]:
         ids = [b.id for b in self.buttons]

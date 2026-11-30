@@ -62,7 +62,7 @@ CASES: tuple[Case, ...] = (
          buttons=("rnw:q:passport:0", "rnw:q:passport:1"), tags=("renewals", "gateway")),
     Case("status-check-handoffs", "complete",
          (("tap", "rnw:q:passport:1"), ("tap", "rnw:q:insurance:1"), ("tap", "rnw:q:renewing:1"), ("tap", "rnw:q:pay:2"),
-          ("tap", "rnw:q:home:2")), "life_admin", ("Protection", "Wellbeing", "Career", "Employment", "Housing"),
+          ("tap", "rnw:q:home:2")), "life_admin", ("Passport", "Health insurance", "Housing"),
          buttons=("pro:help", "health:insurance", "career:change", "pay:watch", "home:rights"), tags=("renewals", "gateway")),
     Case("status-check-follow-handoff", "complete",
          (("tap", "rnw:q:passport:1"), ("tap", "rnw:q:insurance:0"), ("tap", "rnw:q:renewing:0"), ("tap", "rnw:q:pay:0"),

@@ -157,8 +157,11 @@ async def test_check_hands_each_problem_to_the_right_agent(chat: Chat):
     await chat.tap("rnw:check")
     r = await answer_all(chat, {"passport": 1, "insurance": 1, "renewing": 1, "pay": 2, "home": 2})
     text = r[0].text
-    assert "4 red" not in text and "🔴 *Passport*" in text and "Protection" in text
-    assert "taken from your pay" in text and "Wellbeing" in text
+    assert "4 red" not in text and "🔴 *Passport*" in text and "taken from your pay" in text
+    # internal agent names are never shown to the worker (in the text or the list)
+    shown = text + " ".join(m.text + str(m.menu) for m in r)
+    for name in ("Protection", "Wellbeing", "Life admin", "Employment", "Career", "specialist"):
+        assert name not in shown, name
     ids = chat.ids_of(r)
     for target in ("pro:help", "health:insurance", "career:change", "pay:watch", "home:rights"):
         assert target in ids, target

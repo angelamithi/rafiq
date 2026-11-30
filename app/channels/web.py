@@ -36,6 +36,8 @@ def to_json(msg: Outgoing) -> dict[str, Any]:
     if msg.menu:
         d["menu"] = {"button": msg.menu.button, "rows": [{"id": r.id, "title": r.title, "description": r.description}
                                                          for r in msg.menu.rows]}
+    if msg.draft_title and not msg.file:
+        d["draft"] = {"title": msg.draft_title}
     if msg.file:
         d["file"] = {"name": msg.filename or "file", "mime": msg.file_mime or "application/octet-stream",
                      "b64": base64.b64encode(msg.file).decode()}

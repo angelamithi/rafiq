@@ -8,6 +8,7 @@ RUN pip install --no-cache-dir -r requirements.txt
 
 COPY app ./app
 COPY scripts ./scripts
+COPY evals ./evals
 
 # Run as an unprivileged user.
 RUN useradd --create-home --uid 10001 rafiq

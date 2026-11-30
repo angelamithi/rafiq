@@ -62,6 +62,12 @@ aside h3{margin:2px 4px 2px;font-size:13px;text-transform:uppercase;letter-spaci
 .menu div:hover{background:var(--tint)}.menu b{display:block;font-size:14px;color:var(--deep)}.menu small{color:var(--muted);font-size:12.5px}
 .agent{font-size:11.5px;color:var(--muted);margin:3px 0 12px 6px}.agent span{background:#fff;border:1px solid var(--line);color:var(--deep);border-radius:999px;padding:1px 9px}
 .file{display:inline-flex;gap:6px;margin-top:9px;font-weight:600;color:var(--brand);text-decoration:none;background:var(--tint);border-radius:10px;padding:6px 10px}
+.draftbar{display:flex;justify-content:flex-end;gap:8px;max-width:min(78%,560px);margin:6px 0 10px}
+.draftbar button{display:inline-flex;align-items:center;gap:6px;background:#fff;border:1px solid var(--line);color:var(--deep);border-radius:999px;padding:6px 13px;font-size:13px;font-weight:600;cursor:pointer}
+.draftbar button:hover{border-color:var(--brand);background:var(--tint)}
+.evalhead{display:flex;align-items:center;gap:14px;flex-wrap:wrap}.evalhead h3{margin:0}
+.evalscore{font-size:30px;font-weight:700;color:var(--deep)}.evalmeta{color:var(--muted);font-size:13px}
+#runEval{margin-left:auto;padding:9px 16px;font-size:14px}.evalfail{color:var(--warn);font-size:13px;margin-top:6px}
 .typing{display:inline-flex;gap:4px;background:#fff;border-radius:16px;padding:12px 14px;margin:5px 0}
 .typing i{width:7px;height:7px;border-radius:50%;background:#9bb0aa;animation:b 1.2s infinite}.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
 @keyframes b{0%,60%,100%{opacity:.35;transform:translateY(0)}30%{opacity:1;transform:translateY(-3px)}}
@@ -126,7 +132,10 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
 <section id="impact"><div class="panel"><h2>Impact so far</h2>
  <p class="sub">Totals from the audit log, which never stores message text or personal data. Live users and demo sessions are counted separately.</p>
  <div class="grid" id="stats"></div><div class="bars"><h3>Messages by agent</h3><div id="agents"></div></div>
- <div class="evalbox"><h3>Evaluation</h3><div id="eval"></div></div></div></section>
+ <div class="evalbox"><div class="evalhead"><h3>Evaluation</h3><span class="evalscore" id="evalScore"></span>
+ <button class="btn" id="runEval" type="button">Run the evaluation now</button></div>
+ <div class="evalmeta" id="evalMeta"></div><div class="evalfail" id="evalFail"></div>
+ <p class="evalmeta" style="margin:8px 0 0">Labelled test conversations run through the full agent: security checks, routing, the specialist that answers, and the output guard. It runs on a separate test database with no AI calls, so real users and costs are never touched.</p></div></div></section>
 </main>
 <script>
 const AGENTS={orchestrator:"Orchestrator",employment:"Employment agent",protection:"Protection agent",life_admin:"Life admin agent",financial:"Financial agent",wellbeing:"Wellbeing agent"};
@@ -144,7 +153,17 @@ function fmt(s){let h=esc(s).replace(/\*([^*\n]{1,300}?)\*/g,"<b>$1</b>");
  return h.replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener noreferrer">${u}</a>`)}
 function scroll(){$("log").scrollTop=1e9}
 function add(html,me){const r=document.createElement("div");r.className="row"+(me?" me":"");const b=document.createElement("div");b.className="bubble";b.innerHTML=html;r.appendChild(b);$("log").appendChild(r);scroll();return b}
+function copyText(text,btn){const done=()=>{const o=btn.textContent;btn.textContent="✓ Copied";setTimeout(()=>btn.textContent=o,1600)};
+ if(navigator.clipboard&&window.isSecureContext){navigator.clipboard.writeText(text).then(done,()=>fallbackCopy(text,done))}else fallbackCopy(text,done)}
+function fallbackCopy(text,done){const ta=document.createElement("textarea");ta.value=text;ta.style.position="fixed";ta.style.opacity="0";document.body.appendChild(ta);ta.select();try{document.execCommand("copy");done()}catch(e){}ta.remove()}
+function openWord(text,title){const body=esc(text).split("\n").map(l=>l?"<p>"+l+"</p>":"<p>&nbsp;</p>").join("");
+ const html='<html xmlns:o="urn:schemas-microsoft-com:office:office" xmlns:w="urn:schemas-microsoft-com:office:word" xmlns="http://www.w3.org/TR/REC-html40"><head><meta charset="utf-8"><title>'+esc(title)+'</title><style>body{font-family:Calibri,Arial,sans-serif;font-size:12pt}p{margin:0 0 6pt}</style></head><body>'+body+'</body></html>';
+ const a=document.createElement("a");a.href=URL.createObjectURL(new Blob(["\ufeff",html],{type:"application/msword"}));a.download=(title||"Rafiq draft").replace(/[^\w \-]+/g,"")+".doc";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000)}
 function render(rep){const b=add(fmt(rep.text||""),false);
+ if(rep.draft){const bar=document.createElement("div");bar.className="draftbar";
+  const c=document.createElement("button");c.type="button";c.textContent="⧉ Copy";c.onclick=()=>copyText(rep.text||"",c);
+  const w=document.createElement("button");w.type="button";w.textContent="⬇ Open in Word";w.onclick=()=>openWord(rep.text||"",rep.draft.title);
+  bar.appendChild(c);bar.appendChild(w);$("log").appendChild(bar)}
  if(rep.buttons&&rep.buttons.length){const c=document.createElement("div");c.className="acts";rep.buttons.forEach(x=>{const k=document.createElement("button");k.type="button";k.textContent=x.title;k.onclick=()=>post({button_id:x.id},x.title);c.appendChild(k)});b.appendChild(c)}
  if(rep.menu){const m=document.createElement("div");m.className="menu";rep.menu.rows.forEach(x=>{const d=document.createElement("div");d.innerHTML="<b>"+esc(x.title)+"</b>"+(x.description?"<small>"+esc(x.description)+"</small>":"");d.onclick=()=>post({button_id:x.id},x.title);m.appendChild(d)});b.appendChild(m)}
  if(rep.file){const a=document.createElement("a");a.className="file";a.download=rep.file.name;a.href="data:"+rep.file.mime+";base64,"+rep.file.b64;a.textContent="⬇ "+rep.file.name;b.appendChild(document.createElement("br"));b.appendChild(a)}}
@@ -154,7 +173,7 @@ async function post(body,shown){if(busy)return;busy=true;$("sendBtn").disabled=t
   t.remove();if(r.status===401){location.reload();return}const j=await r.json().catch(()=>null);
   if(!j){add("Rafiq couldn't answer just now (error "+r.status+"). Please try again in a moment.",false);return}
   if(!r.ok){add(esc(j.detail||"Something went wrong"),false);return}
-  (j.replies||[]).forEach(render);if(j.agent){const a=document.createElement("div");a.className="agent";a.innerHTML="Handled by <span>"+esc(AGENTS[j.agent]||j.agent)+"</span>";$("log").appendChild(a)}}
+  (j.replies||[]).forEach(render)}
  catch(e){t.remove();add("Network problem, please try again.",false)}finally{busy=false;$("sendBtn").disabled=false;scroll()}}
 $("bar").onsubmit=e=>{e.preventDefault();const v=$("text").value.trim();if(!v)return;$("text").value="";post({text:v},v)};
 $("att").onclick=()=>$("file").click();
@@ -174,7 +193,16 @@ async function impact(){const r=await fetch("/demo/api/impact",{credentials:"sam
  const j=await r.json(),a=j.all_time;let h=`<div class="stat"><b>${a.workers}</b><span>Workers using Rafiq</span></div><div class="stat"><b>${a.demo_sessions}</b><span>Demo sessions</span></div>`;
  a.metrics.forEach(m=>h+=`<div class="stat"><b>${m.value}</b><span>${esc(m.label)}</span></div>`);$("stats").innerHTML=h;
  const max=Math.max(1,...Object.values(a.agents));$("agents").innerHTML=Object.entries(a.agents).map(([k,v])=>`<div class="bar"><span>${esc(AGENTS[k]||k)}</span><div><i style="width:${Math.round(100*v/max)}%"></i></div><b>${v}</b></div>`).join("")||"<p class='sub'>No messages yet.</p>";
- $("eval").innerHTML=j.eval?fmt(j.eval):"Run scripts/run_evals.py to add the score."}
+ showEval(j.eval)}
+function ago(iso){if(!iso)return"";const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"}
+function showEval(e){if(!e){$("evalScore").textContent="";$("evalMeta").textContent="No evaluation yet. Run it to see the score.";$("evalFail").textContent="";return}
+ const pct=Math.round(100*e.passed/Math.max(1,e.total));$("evalScore").textContent=e.passed+" / "+e.total+" passed ("+pct+"%)";
+ $("evalMeta").textContent=e.source==="live"?"Last run "+ago(e.ran_at)+(e.seconds?" · took "+e.seconds+" s":""):"Score from the latest release. Run it to check it live.";
+ $("evalFail").textContent=e.failed&&e.failed.length?"Not passed: "+e.failed.join(", "):""}
+$("runEval").onclick=async()=>{const b=$("runEval");b.disabled=true;b.textContent="Running the test conversations…";
+ try{const r=await fetch("/demo/api/eval",{method:"POST",credentials:"same-origin"});const j=await r.json().catch(()=>null);
+  if(r.ok&&j){showEval(j);if(j.recent)$("evalMeta").textContent+=" (ran recently, so this is that result)"}else $("evalMeta").textContent=(j&&j.detail)||"Couldn't run the evaluation (error "+r.status+")."}
+ catch(e){$("evalMeta").textContent="Network problem, please try again."}finally{b.disabled=false;b.textContent="Run the evaluation now"}}
 $("tChat").onclick=()=>{$("tChat").className="on";$("tImpact").className="";$("impact").style.display="none";$("app").style.display="flex"};
 $("tImpact").onclick=()=>{$("tImpact").className="on";$("tChat").className="";$("app").style.display="none";$("impact").style.display="block";impact()};
 </script></body></html>"""

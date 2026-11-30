@@ -128,7 +128,7 @@ def complaint_draft(user, problem: str, lang: str | None) -> list[Outgoing]:  # 
             details = details.replace("about AED [amount]", f"about AED {total:,} (from my own records)")
     body = t("pay_draft_body", lang, subject=t(f"pay_d_{problem}_subject", lang), name=name, details=details,
              request=t(f"pay_d_{problem}_request", lang))
-    return [Outgoing(text=t("pay_draft_head", lang)), Outgoing(text=body, keep_english=True),
+    return [Outgoing(text=t("pay_draft_head", lang)), Outgoing(text=body, keep_english=True, draft_title="MOHRE complaint draft"),
             Outgoing(text=t("pay_draft_tail", lang), buttons=_back(lang, Button(id="pay:how", title=t("btn_how_to_complain", lang))))]
 
 

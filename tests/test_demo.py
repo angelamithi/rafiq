@@ -30,6 +30,8 @@ class FakeRedis:
             self.d.pop(k, None)
 
     async def set(self, k, v, ex=None, nx=False):
+        if nx and k in self.d:
+            return None
         self.d[k] = v
         return True
 
@@ -129,3 +131,87 @@ async def test_demo_is_off_by_default():
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app()), base_url="http://test") as c:
         assert (await c.get("/demo")).status_code == 404
+
+
+# ------------------------------------------------------------------ evaluation button
+
+
+async def test_eval_button_needs_login_and_shows_bundled_score(client):
+    assert (await client.post("/demo/api/eval")).status_code == 401
+    await login(client)
+    e = (await client.get("/demo/api/impact")).json()["eval"]
+    assert e["source"] == "bundled" and e["total"] >= 80 and e["passed"] <= e["total"]
+
+
+async def test_eval_runs_once_then_reuses_the_recent_result(client, monkeypatch):
+    from app.demo import routes
+
+    calls = []
+
+    async def fake_run():
+        calls.append(1)
+        from datetime import datetime, timezone
+
+        return {"passed": 84, "total": 84, "failed": [], "mode": "offline", "seconds": 15.0,
+                "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "live"}
+
+    monkeypatch.setattr(routes, "_run_eval_process", fake_run)
+    await login(client)
+    r = await client.post("/demo/api/eval")
+    assert r.status_code == 200 and r.json()["passed"] == 84 and r.json()["source"] == "live"
+    r2 = await client.post("/demo/api/eval")                 # within the cooldown: no second run
+    assert r2.json().get("recent") is True and len(calls) == 1
+    assert (await client.get("/demo/api/impact")).json()["eval"]["source"] == "live"
+
+
+async def test_only_one_eval_runs_at_a_time(client, monkeypatch):
+    from app.demo import routes
+
+    await login(client)
+    await routes._store.r.set(routes.EVAL_LOCK, "1")
+    r = await client.post("/demo/api/eval")
+    assert r.status_code == 409 and "already running" in r.json()["detail"]
+
+
+async def test_eval_process_gets_no_server_secrets(monkeypatch):
+    """The eval subprocess must not inherit tokens or keys from this server."""
+    import asyncio
+
+    from app.demo import routes
+
+    seen = {}
+
+    async def fake_exec(*args, env=None, **kw):
+        seen.update(env or {})
+        raise RuntimeError("stop")
+
+    monkeypatch.setenv("WHATSAPP_ACCESS_TOKEN", "secret-token")
+    monkeypatch.setattr(asyncio, "create_subprocess_exec", fake_exec)
+    with pytest.raises(RuntimeError):
+        await routes._run_eval_process()
+    assert "WHATSAPP_ACCESS_TOKEN" not in seen and "PATH" in seen
+
+
+# ------------------------------------------------------------------ drafts: copy / open in Word
+
+
+def test_drafts_are_marked_for_copy_and_word():
+    from app.channels.base import Outgoing
+    from app.channels.web import to_json
+
+    assert to_json(Outgoing(text="To: MOHRE", draft_title="MOHRE complaint draft"))["draft"] == {"title": "MOHRE complaint draft"}
+    assert "draft" not in to_json(Outgoing(text="hello"))
+
+
+async def test_complaint_draft_reaches_the_demo_as_a_draft(client):
+    await login(client)
+    await say(client, text="hi")
+    await say(client, button_id="consent:yes")
+    for step in ({"text": "Amina"}, {"button_id": "sector:domestic"}, {"button_id": "country:Kenya"},
+                 {"button_id": "salary:skip"}, {"button_id": "summary:ok"}):
+        await say(client, **step)
+    j = await say(client, text="My employer was supposed to pay me AED 1,800, but I only received AED 1,000. What can I do?")
+    await say(client, button_id="pay:wc_ded:no")
+    j = await say(client, button_id="pay:wc_draft")
+    drafts = [r for r in j["replies"] if r.get("draft")]
+    assert drafts and "MOHRE" in drafts[0]["text"]

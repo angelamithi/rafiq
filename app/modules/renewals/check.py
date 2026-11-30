@@ -61,7 +61,7 @@ STRINGS: dict[str, dict[str, str]] = {
     "chk_head": {"en": "🧭 *Status check*  {red} red · {amber} to watch · {green} fine\n"},
     "chk_line": {"en": "{icon} *{title}*: {why}{agent}"},
     "chk_all_green": {"en": "\nEverything I can see looks fine. I'll keep watching your dates."},
-    "chk_next": {"en": "Tap a problem to fix it. Each one goes to the right specialist."},
+    "chk_next": {"en": "Tap a problem and I'll help you fix it."},
     "btn_chk": {"en": "Status check"},
     "btn_chk_again": {"en": "Check again"},
 }
@@ -167,14 +167,14 @@ def result_messages(found: list[Item], lang: str | None) -> list[Outgoing]:
     red = sum(i.level == RED for i in found)
     amber = sum(i.level == AMBER for i in found)
     green = sum(i.level == GREEN for i in found)
-    lines = [t("chk_line", lang, icon=i.level, title=i.title, why=i.why,
-               agent=f"  → _{i.agent}_" if i.agent and i.level != GREEN else "") for i in found]
+    # Agent names are internal routing: never shown to the worker.
+    lines = [t("chk_line", lang, icon=i.level, title=i.title, why=i.why, agent="") for i in found]
     text = t("chk_head", lang, red=red, amber=amber, green=green) + "\n".join(lines)
     fixes = [i for i in found if i.action and i.level != GREEN]
     if not fixes:
         return [Outgoing(text=text + t("chk_all_green", lang), buttons=[Button(id="rnw:menu", title="My renewals"),
                                                                        Button(id="rnw:check:again", title=t("btn_chk_again", lang))])]
-    rows = [ListRow(id=i.action, title=f"{i.level} {i.label or i.title}"[:24], description=f"{i.title} · {i.agent}"[:72])
+    rows = [ListRow(id=i.action, title=f"{i.level} {i.label or i.title}"[:24], description=i.why[:72])
             for i in fixes[:8]]
     rows += [ListRow(id="rnw:menu", title="My renewals"), ListRow(id="rnw:check:again", title=t("btn_chk_again", lang))]
     return [Outgoing(text=text), Outgoing(text=t("chk_next", lang), menu=ListMenu(button=t("btn_choose", lang), rows=rows[:10]))]
