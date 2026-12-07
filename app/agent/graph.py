@@ -38,7 +38,7 @@ from app.modules.pay.wagecheck import looks_like_shortfall
 from app.modules.renewals.node import looks_official, renewals
 from app.modules.services.node import services
 from app.modules.life.node import life
-from app.modules.protection.node import needs_protection, protection
+from app.modules.protection.node import needs_protection, protection, single_sign
 from app.modules.tasks.node import JOIN_RE, tasks
 from app.agent.parsing import simplify
 from app.agent.state import AgentState, ctx
@@ -299,6 +299,26 @@ def detect_command(text: str) -> str | None:
     return _LOOKUP_NORM.get(n) if len(n) >= 3 else None
 
 
+_FUZZY_KEYS = [k for k in _LOOKUP_NORM if len(k) >= 6]
+
+
+def fuzzy_phrase(text: str) -> str | None:
+    """Typos in a short command ("overtym calculater", "wage chek"): the closest known phrase,
+    only when it's a near match. Used only when nothing else matched, so names and answers aren't touched."""
+    n = _norm(text)
+    if not 6 <= len(n) <= 40 or len(n.split()) > 4 or any(ch.isdigit() for ch in n):
+        return None
+    import difflib
+
+    best = difflib.get_close_matches(n, _FUZZY_KEYS, n=1, cutoff=0.8)
+    return best[0] if best else None
+
+
+def fuzzy_command(text: str) -> str | None:
+    p = fuzzy_phrase(text)
+    return _LOOKUP_NORM[p] if p else None
+
+
 def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     user = state["user"]
     msg = state["incoming"]
@@ -320,6 +340,10 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return {"command": command, "route": "protection"}
     if msg.kind == "text" and unsafe_intent(state.get("text", "")):
         return {"command": "unsafe_detected", "route": "help"}
+    # One serious sign on its own ("my employer took my passport", "my boss hit me"):
+    # a calm, clear answer and "are you safe?", before any other topic.
+    if msg.kind == "text" and single_sign(state.get("text", "")):
+        return {"command": "single", "route": "protection"}
 
     # "I'd like to change my details / my name / my salary": open the profile editor
     # (or the one field) instead of guessing. Only for people who finished setup.
@@ -516,6 +540,11 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return {"command": intent, "route": "money"}
     if msg.kind == "media" and msg.media_type in ("image", "document"):
         return {"command": "offer", "route": "job_safety"}  # a photo/PDF is most likely an offer to check
+    # Last try before "I didn't understand": a short command with a typo ("overtym calculater").
+    if msg.kind == "text" and user.step == "ready" and not state.get("_fuzzy"):
+        phrase = fuzzy_phrase(state.get("text", ""))
+        if phrase:
+            return _rule_route({**state, "text": phrase, "_fuzzy": True}, config)  # type: ignore[typeddict-item]
     return {"command": None, "route": "fallback"}
 
 

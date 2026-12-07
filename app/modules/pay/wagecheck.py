@@ -85,12 +85,22 @@ STRINGS: dict[str, dict[str, str]] = {
 S.update(STRINGS)
 
 
+_GOT_WORD = re.compile(r"\b(got|get|gets|received|receive|gave|give|gives|given|pays|paid me|pay me)\b", re.I)
+_OFFER_VS_CONTRACT = re.compile(r"\boffer", re.I)
+
+
 def looks_like_shortfall(text: str) -> bool:
     """A typed or spoken message about being paid less than agreed (or not at all)."""
     s = text or ""
-    if len(s) < 15 or not _PAY_WORD.search(s) or not _SHORT_WORD.search(s):
+    if len(s) < 15:
         return False
-    return bool(_AMT.search(s)) or bool(_ZERO.search(s)) or bool(_AGREED_WORD.search(s))
+    if _PAY_WORD.search(s) and _SHORT_WORD.search(s):
+        return bool(_AMT.search(s)) or bool(_ZERO.search(s)) or bool(_AGREED_WORD.search(s))
+    # "my company pay me 1000 this month but they promised 1800": promised vs got, two different amounts.
+    # (Offer vs contract is a different problem, handled by the contract check.)
+    nums = _amounts(s)
+    return (bool(_AGREED_WORD.search(s)) and bool(_GOT_WORD.search(s) or _PAY_WORD.search(s))
+            and not _OFFER_VS_CONTRACT.search(s) and len(nums) >= 2 and min(nums[:2]) < max(nums[:2]))
 
 
 def _amounts(text: str) -> list[int]:

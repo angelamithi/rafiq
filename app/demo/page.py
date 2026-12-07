@@ -220,7 +220,7 @@ async function impact(){const r=await fetch("/demo/api/impact",{credentials:"sam
  a.metrics.forEach(m=>h+=`<div class="stat"><b>${m.value}</b><span>${esc(m.label)}</span></div>`);$("stats").innerHTML=h;
  const max=Math.max(1,...Object.values(a.agents));$("agents").innerHTML=Object.entries(a.agents).map(([k,v])=>`<div class="bar"><span>${esc(AGENTS[k]||k)}</span><div><i style="width:${Math.round(100*v/max)}%"></i></div><b>${v}</b></div>`).join("")||"<p class='sub'>No messages yet.</p>";
  showEval(j.eval);showCosts(j.costs);showScale(j.scale)}
-function usd(v){return v<0.01?"$"+v.toFixed(4):"$"+v.toFixed(2)}
+function usd(v){if(!v)return"$0";if(v<0.0001)return"$"+Number(v.toPrecision(2)).toFixed(6).replace(/0+$/,"");return v<0.01?"$"+v.toFixed(4):"$"+v.toFixed(2)}
 function showCosts(c){if(!c){$("costs").innerHTML="";return}
  const share=c.tasks?Math.round(100*c.rules_only_tasks/c.tasks):0;
  $("costs").innerHTML=[[usd(c.cost_per_task_usd),"Average AI cost per message"],[usd(c.cost_per_ai_task_usd),"When the AI is used"],

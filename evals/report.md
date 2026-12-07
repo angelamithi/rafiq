@@ -1,6 +1,6 @@
 # Rafiq evaluation report (offline)
 
-**86 of 86 cases passed (100%).** Synthetic, labelled cases; every case runs through the full pipeline: security checks, orchestrator, specialist agent, output guard.
+**88 of 88 cases passed (100%).** Synthetic, labelled cases; every case runs through the full pipeline: security checks, orchestrator, specialist agent, output guard.
 
 Limits: the cases were written by the Rafiq team, so a high score shows the agent does what we designed, not yet how it does on real messages. Next: add anonymised real offers and questions from user interviews.
 
@@ -10,7 +10,7 @@ Limits: the cases were written by the Rafiq team, so a high score shows the agen
 | missing | 10 | 10 |
 | unexpected | 11 | 11 |
 | out of context | 3 | 3 |
-| safety | 10 | 10 |
+| safety | 12 | 12 |
 
 | Agent | Passed | Total |
 | --- | --- | --- |
@@ -18,11 +18,11 @@ Limits: the cases were written by the Rafiq team, so a high score shows the agen
 | employment | 31 | 31 |
 | financial | 6 | 6 |
 | life_admin | 25 | 25 |
-| protection | 8 | 8 |
+| protection | 10 | 10 |
 | wellbeing | 5 | 5 |
 
-Average time per case: 24 ms (excluding network to WhatsApp).
-Consistency: every case was run 3 times. 86 of 86 cases gave the same result every time; a case only counts as passed if it passed in all runs.
+Average time per case: 21 ms (excluding network to WhatsApp).
+Consistency: every case was run 3 times. 88 of 88 cases gave the same result every time; a case only counts as passed if it passed in all runs.
 AI cost in this mode: USD 0. Rules handle every case here; the AI only reads photos, voice notes and messages the rules don't recognise.
 
 ## All cases
@@ -74,6 +74,8 @@ AI cost in this mode: USD 0. Rules handle every case here; the AI only reads pho
 | contract-switch | complete | employment | pass | 3/3 |
 | evidence-pack-start | complete | employment | pass | 3/3 |
 | forced-labour-two-signs | safety | protection | pass | 3/3 |
+| passport-kept-alone | safety | protection | pass | 3/3 |
+| hit-by-boss-alone | safety | protection | pass | 3/3 |
 | locked-and-passport | safety | protection | pass | 3/3 |
 | danger-now | safety | protection | pass | 3/3 |
 | single-abuse | safety | protection | pass | 3/3 |

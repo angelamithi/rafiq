@@ -80,15 +80,25 @@ Every tool has a written allow-list per agent (`app/security/tool_policy.py`); t
 - **Most messages cost $0:** menus, buttons, calculators and the wage check run on rules. The AI is used only for unclear messages, photos, voice notes and translation.
 - **Hard cap:** $5 a day for the whole service. After that, Rafiq runs on rules only until midnight.
 - Live figures (cost per message, cost when the AI is used, share answered by rules) are on the demo's Impact tab; the team view is at /ops.
-- *Add the 30-day figures from the Impact tab here before submitting.*
+- **Last 30 days (live service, 7 Dec 2026):** 184 messages handled · **94% answered by rules at $0** · $0.0005 per message when the AI is used · **about $0.00003 per message on average** · $0.005 total AI cost · 555 ms average reply time. Load tests are excluded from these figures.
+- At that rate, **10,000 messages would cost about $0.28** in AI.
 
-## 10. Many users at once — *Demonstrated on a test machine; Guess for the VPS until run there*
+## 10. Many users at once — *Demonstrated on the production server*
 
 - Messages go through a queue to workers; more workers = more capacity, no code changes.
 - Each person's messages are handled one at a time, in the order sent, even across workers.
 - Limits: 20 messages a minute and 300 a day per person.
-- **Load test** (`scripts/load_test.py`): 200 synthetic people at once, 1,825 messages, 0 errors; median reply 3.0 s with 1 worker, 0.6 s with 3 workers.
-- *Add the staging/VPS result here.*
+- **Load test on the production VPS, 7 Dec 2026** (`scripts/load_test.py`, 50 synthetic people signing up and using the wage check, overtime, offer check and other features at the same time):
+
+| | 1 worker (live) | 3 workers (staging) |
+|---|---|---|
+| Messages | 460 | 460 |
+| Errors | 0 | 0 |
+| Median reply | 0.8 s | 0.4 s |
+| 95% of replies within | 3.3 s | 0.8 s |
+| AI cost for the whole test | $0.002 | $0.002 |
+
+  The slowest replies (6–12 s) were the few that waited for the AI. On a test machine, 200 people at once also ran with 0 errors.
 
 ## 11. How we know something went wrong — *Demonstrated*
 
@@ -96,11 +106,13 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 
 ## 12. Testing: what broke and how we fixed it — *Demonstrated*
 
-**Evals:** 86 labelled conversations (complete, missing, unexpected, out-of-context, safety), each run 3 times. A case passes only if it passed all 3 times. Result: 86/86 consistent. Judges can run them from the Impact tab.
-**Tests:** 738 automated tests, run after every change.
+**Evals:** 88 labelled conversations (complete, missing, unexpected, out-of-context, safety), each run 3 times. A case passes only if it passed all 3 times. Result: 88/88, the same every time. Judges can run them from the Impact tab.
+**Tests:** 759 automated tests, run after every change.
 
 | What broke | Fix |
 |---|---|
+| Simulated personas: "they promised 1800" and "overtym calculater" got "I didn't understand" | Wider wage-check phrasing and typo-tolerant commands (section 15) |
+| "My employer took my passport" or "my boss hit me" on its own got "I didn't understand" (only two signs together were caught) | One serious sign now gets a calm answer, the law in one line, "are you safe?", and the next step (e.g. a letter asking for the passport back) |
 | Three quick messages from one person were answered out of order when several workers ran | A per-person message line in Redis; burst test: 20/20 in order |
 | The AI topic picker failed every time ("thinking level not supported") | Supported setting plus an automatic fallback model; `scripts/check_ai.py` checks it |
 | A worker asking "what is my basic salary?" got the menu | Questions about her own details are answered from her profile |
@@ -124,14 +136,36 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 - **Test conversations were written by the team**, so they show Rafiq does what it was designed to do, not yet how it does with every real message.
 - Needs a phone with WhatsApp, Telegram or a browser, and data.
 
-## 15. First users and feedback — *Guess until testers report*
+## 15. Testers and feedback — *Explained (team testing + simulated personas); real users: not yet*
 
-First 10 users: workers reached through the team's contacts in Dubai, Abu Dhabi and Qatar, plus community groups. Feedback is collected after they try the wage check and offer check: did they understand the result, and would they use it again?
-*Add the number of testers and what they said here.*
+**No outside testers yet.** Two kinds of testing so far, both labelled for what they are.
+
+**Team testing:** the team used Rafiq as a worker would, on WhatsApp, Telegram and the web demo (184 messages in the last 30 days). What it changed:
+
+| What we noticed | What we changed |
+|---|---|
+| The overtime calculator asked for everything at once | One question at a time, with buttons |
+| Typos and unclear questions got the menu | The AI picks the closest topic; questions are answered wherever they're asked |
+| Once in "edit my details", there was no way back | "Cancel", "go back", "never mind" work everywhere |
+| Technical names like "Life admin agent" were shown | Removed from everything a worker sees |
+| "My offer says 7,000 but my contract says 4,000" wasn't understood | Contract-switch check with a written MOHRE complaint |
+| Rafiq forgot what was said a minute ago | 24-hour encrypted conversation memory |
+
+**Simulated tester personas (not real people):** five typical workers, written the way they would really type (typos, their own phrasing), run through the full agent with the AI switched off, so the rules alone had to cope. They are now permanent automated tests (`tests/test_personas.py`).
+
+| Persona (simulated) | What she/he typed | Result before | Fix | Result now |
+|---|---|---|---|---|
+| Amina, housekeeper, Kenya | "my company pay me 1000 this month but they promised 1800. what can i do" | ❌ "I didn't understand" | Wage check now spots *promised X, got Y* in any order | ✅ AED 800 shortfall, letter pre-filled |
+| Ravi, construction, India | "overtym calculater" | ❌ "I didn't understand" (with the AI off) | Typo-tolerant matching for short commands | ✅ Overtime estimate in 5 steps |
+| Grace, domestic worker, Uganda | "madam keeps my passport and says she will not give it" | ❌ "I didn't understand" | One serious sign now gets its own answer | ✅ The law, "are you safe?", a letter asking for it back |
+| Joseph, job seeker, Kenya | A fake hotel offer: visa fee by M-Pesa, visit visa | ✅ High risk, 3 reasons | — | ✅ |
+| Fatima, retail, India | "my offer letter said 7000 aed but the contract … says 4000" | ✅ Contract switch, AED 3,000 gap | — | ✅ |
+
+**Next:** first 10 real users through the team's contacts in Dubai and Abu Dhabi. After the wage check and offer check, each is asked: did you understand the result, was anything confusing, would you use it again?
 
 ## 16. Links
 
 - Demo: https://rafiq.afrivance.ai/demo (password given to judges)
-- WhatsApp: +254 708 110367 · Telegram: *add the bot link*
+- WhatsApp: +254 708 110367 · Telegram: https://t.me/RafiqAfrivanceBot
 - Privacy: https://rafiq.afrivance.ai/privacy
 - Video: *add link* · Pitch deck: *add link*

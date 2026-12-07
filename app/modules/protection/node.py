@@ -120,6 +120,35 @@ def assess(text: str) -> list[str]:
     return [k for k, rx in _COMPILED.items() if rx.search(low)]
 
 
+# One sign on its own still gets a clear, calm answer (not the "forced labour" warning).
+# Left to other modules: unpaid wages (wage check), job/contract differences (contract
+# check) and long hours (overtime), which have their own flows.
+SINGLE = {"passport", "phone", "food", "violence", "threats", "confined", "forced", "debt"}
+
+SINGLE_STRINGS: dict[str, dict[str, str]] = {
+    "pro_single": {"en": "🛡️ I'm sorry this is happening. {fact}\n\n*Are you safe right now?*"},
+    "pro_f_passport": {"en": "In the UAE, an employer isn't allowed to keep your passport or Emirates ID. You can ask for it back "
+                             "in writing, and report it to MOHRE on *80084* if it isn't returned."},
+    "pro_f_phone": {"en": "Nobody is allowed to take your phone to stop you contacting your family or getting help."},
+    "pro_f_food": {"en": "If you live where you work, your employer must give you enough food and a decent place to sleep."},
+    "pro_f_violence": {"en": "Nobody is allowed to hurt you. Hitting or abusing a worker is a crime in the UAE, and you can report it. If you're in danger now, call *999*."},
+    "pro_f_threats": {"en": "Threats, including a false absconding report, can be reported. Reporting first also protects you."},
+    "pro_f_confined": {"en": "Nobody is allowed to lock you in or stop you leaving. If you're in danger now, call *999*."},
+    "pro_f_forced": {"en": "Nobody can force you to work. You have the right to resign by giving the notice in your contract."},
+    "pro_f_debt": {"en": "In the UAE, workers must not be charged recruitment fees, and you can't be kept in a job to pay back a debt."},
+    "btn_pro_passport_letter": {"en": "Ask for it back"},
+}
+S.update(SINGLE_STRINGS)
+
+
+def single_sign(text: str) -> str | None:
+    """The one serious sign in a short message, if there is exactly one."""
+    if len(text or "") > 400:
+        return None          # long texts (offers, contracts) go to their own checks
+    found = [k for k in assess(text) if k in SINGLE]
+    return found[0] if len(found) == 1 else None
+
+
 def needs_protection(text: str) -> bool:
     """Two or more signs together, or one severe sign alongside any other.
     (A single sign is handled by its own module; single severe phrases still
@@ -152,6 +181,18 @@ async def protection(state: AgentState, config: RunnableConfig) -> dict[str, Any
     action = bid.removeprefix("pro:") if bid.startswith("pro:") else ""
     authorize(NODE, "assess_risk")
     has_contact = bool(repo.toolkit(user).get("contact_address"))
+
+    if state.get("command") == "single":
+        sign = single_sign(state.get("text", "")) or ""
+        kv = ctx(config).get("kv")
+        if kv is not None and sign:
+            await kv.set(f"pro_signs:{user.id}", sign, ex=3600)
+        extra = (Button(id="task:form:passport", title=t("btn_pro_passport_letter", lang)) if sign == "passport"
+                 else Button(id="pro:help", title=t("pro_m_help", lang)[:20]))
+        return _out(state, Outgoing(text=t("pro_single", lang, fact=t(f"pro_f_{sign}", lang) if sign else ""),
+                                    buttons=[Button(id="pro:danger", title=t("btn_pro_danger", lang)),
+                                             Button(id="pro:safe", title=t("btn_pro_safe", lang)), extra]),
+                    events=_ev(state, ("protection_single", sign)))
 
     if not action:
         signs = assess(state.get("text", ""))
