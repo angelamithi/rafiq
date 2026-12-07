@@ -59,6 +59,29 @@ class Result:
     passed: bool
     problems: list[str] = field(default_factory=list)
     ms: int = 0
+    runs: int = 1            # how many times the case was run
+    runs_passed: int = 0     # how many of those runs passed
+
+
+def combine(runs: list[list[Result]]) -> list[Result]:
+    """Merge repeated runs of the same cases. A case passes only if it passed EVERY time,
+    so a flaky answer (right once, wrong once) counts as a failure."""
+    out: list[Result] = []
+    for same in zip(*runs):
+        first = same[0]
+        ok = sum(r.passed for r in same)
+        problems: list[str] = []
+        for i, r in enumerate(same, 1):
+            problems += [f"run {i}: {p}" for p in r.problems] if len(same) > 1 else r.problems
+        out.append(Result(first.id, first.kind, first.agent_expected, first.agent_got, ok == len(same), problems,
+                          int(sum(r.ms for r in same) / len(same)), len(same), ok))
+    return out
+
+
+def consistency(results: list[Result]) -> tuple[int, int]:
+    """(cases that gave the same outcome in every run, total cases)."""
+    same = sum(r.runs_passed in (0, r.runs) for r in results)
+    return same, len(results)
 
 
 async def run(cases: Any, *, live: bool = False) -> tuple[list[Result], dict[str, Any]]:
@@ -138,7 +161,7 @@ async def run(cases: Any, *, live: bool = False) -> tuple[list[Result], dict[str
         problems += [f"missing '{c}'" for c in case.contains if c.lower() not in text.lower()]
         problems += [f"should not say '{c}'" for c in case.absent if c.lower() in text.lower()]
         problems += [f"no button {b}" for b in case.buttons if b not in ids]
-        results.append(Result(case.id, case.kind, case.agent, agent, not problems, problems, ms))
+        results.append(Result(case.id, case.kind, case.agent, agent, not problems, problems, ms, 1, int(not problems)))
 
     meta = {"mode": "live" if live else "offline", "ai_calls": model.calls if model else 0,
             "tokens_in": model.tokens_in if model else 0, "tokens_out": model.tokens_out if model else 0}
@@ -165,10 +188,16 @@ def report(results: list[Result], meta: dict[str, Any], price_in: float, price_o
         lines.append(f"| {agent} | {sum(r.passed for r in rs)} | {len(rs)} |")
     avg_ms = sum(r.ms for r in results) / max(total, 1)
     lines += ["", f"Average time per case: {avg_ms:.0f} ms (excluding network to WhatsApp)."]
+    runs = meta.get("runs", 1)
+    if runs > 1:
+        same, n = consistency(results)
+        lines.append(f"Consistency: every case was run {runs} times. {same} of {n} cases gave the same result every time; "
+                     "a case only counts as passed if it passed in all runs.")
     if meta["mode"] == "live":
         cost = (meta["tokens_in"] * price_in + meta["tokens_out"] * price_out) / 1_000_000
-        lines.append(f"AI calls: {meta['ai_calls']} for {total} cases; tokens in/out {meta['tokens_in']}/{meta['tokens_out']}; "
-                     f"estimated AI cost USD {cost:.4f} in total, USD {cost / max(total, 1):.5f} per task "
+        tasks = total * meta.get("runs", 1)
+        lines.append(f"AI calls: {meta['ai_calls']} for {tasks} case runs; tokens in/out {meta['tokens_in']}/{meta['tokens_out']}; "
+                     f"estimated AI cost USD {cost:.4f} in total, USD {cost / max(tasks, 1):.5f} per task "
                      f"(at USD {price_in}/{price_out} per million tokens; check current Gemini prices).")
     else:
         lines.append("AI cost in this mode: USD 0. Rules handle every case here; the AI only reads photos, voice notes "
@@ -177,6 +206,7 @@ def report(results: list[Result], meta: dict[str, Any], price_in: float, price_o
     if failed:
         lines += ["", "## Failures", "", "| Case | Type | Problem |", "| --- | --- | --- |"]
         lines += [f"| {r.id} | {r.kind} | {'; '.join(r.problems)} |" for r in failed]
-    lines += ["", "## All cases", "", "| Case | Type | Agent | Result |", "| --- | --- | --- | --- |"]
-    lines += [f"| {r.id} | {r.kind} | {r.agent_got or '-'} | {'pass' if r.passed else 'FAIL'} |" for r in results]
+    lines += ["", "## All cases", "", "| Case | Type | Agent | Result | Runs passed |", "| --- | --- | --- | --- | --- |"]
+    lines += [f"| {r.id} | {r.kind} | {r.agent_got or '-'} | {'pass' if r.passed else 'FAIL'} | {r.runs_passed}/{r.runs} |"
+              for r in results]
     return "\n".join(lines) + "\n"

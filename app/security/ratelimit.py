@@ -23,6 +23,7 @@ class MemoryKV:
 
     def __init__(self) -> None:
         self._d: dict[str, tuple[str, float | None]] = {}
+        self._lists: dict[str, list[str]] = {}
 
     def _alive(self, key: str) -> bool:
         item = self._d.get(key)
@@ -56,6 +57,23 @@ class MemoryKV:
     async def delete(self, *keys: str) -> None:
         for k in keys:
             self._d.pop(k, None)
+            self._lists.pop(k, None)
+
+    # Lists (see app/security/userlock.py). No expiry needed in tests.
+    async def rpush(self, key: str, value: str) -> None:
+        self._lists.setdefault(key, []).append(value)
+
+    async def lrange(self, key: str, start: int, end: int) -> list[str]:
+        items = self._lists.get(key, [])
+        return items[start:] if end == -1 else items[start:end + 1]
+
+    async def lrem(self, key: str, count: int, value: str) -> None:
+        items = self._lists.get(key, [])
+        idx = [i for i, v in enumerate(items) if v == value]
+        if count < 0:
+            idx = idx[::-1]
+        for i in sorted(idx[:abs(count)] if count else idx, reverse=True):
+            items.pop(i)
 
 
 class Limiter:

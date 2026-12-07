@@ -105,6 +105,9 @@ class Settings(BaseSettings):
     field_encryption_key: str = ""  # Fernet key: python -c "from cryptography.fernet import Fernet;print(Fernet.generate_key().decode())"
     id_hash_pepper: str = ""        # long random string: python -c "import secrets;print(secrets.token_urlsafe(48))"
     rate_limit_per_minute: int = 20
+    worker_max_jobs: int = 20           # messages one worker handles at the same time
+    db_pool_size: int = 22              # >= worker_max_jobs, so jobs never wait for a connection
+    db_max_overflow: int = 8
     rate_limit_per_day: int = 300
     max_message_chars: int = 4000   # WhatsApp allows 4096; job offers can be long
     guard_strikes_before_cooldown: int = 3

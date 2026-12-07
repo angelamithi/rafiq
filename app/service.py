@@ -168,6 +168,9 @@ async def _voice_note(msg: Incoming, user: Any, session: Any, *, kv: KV, ident: 
     return res.text, res.lang
 
 
+LOADTEST_PREFIX = "loadtest-"
+
+
 async def process_message(
     msg: Incoming,
     *,
@@ -181,10 +184,16 @@ async def process_message(
     """Run one incoming message (one task) and log its cost, time and outcome."""
     from app.ops import usage
 
-    meter, token = usage.start_task(msg.channel)
+    from app.security.userlock import user_lock
+
+    # Synthetic users from scripts/load_test.py are kept out of the cost and usage figures.
+    synthetic = msg.channel == "web" and msg.external_id.startswith(LOADTEST_PREFIX)
+    meter, token = usage.start_task("loadtest" if synthetic else msg.channel)
     try:
-        return await _process_message(msg, kv=kv, send=send, settings=settings, today=today,
-                                      agent_context=agent_context, relay=relay)
+        # One message at a time per person, so quick messages are handled in order.
+        async with user_lock(kv, hash_identity(msg.channel, msg.external_id), msg.message_id):
+            return await _process_message(msg, kv=kv, send=send, settings=settings, today=today,
+                                          agent_context=agent_context, relay=relay)
     except Exception:
         meter.error = True
         raise

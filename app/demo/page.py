@@ -41,6 +41,8 @@ label{font-weight:600;font-size:14px;margin-bottom:7px;display:block}
 .btn{background:var(--brand);color:#fff;border:0;border-radius:12px;padding:13px 18px;font-size:15.5px;font-weight:600;cursor:pointer;transition:background .15s}
 .btn:hover{background:var(--deep)}.btn:disabled{opacity:.55;cursor:default}
 .fine{color:var(--muted);font-size:12.5px;margin:18px 0 0}
+.disc{margin-top:16px;border-top:1px solid var(--line);padding-top:14px;font-size:12.5px;color:var(--muted)}
+.disc b{color:var(--ink)}.disc ul{margin:6px 0 8px;padding-left:18px}.disc li{margin:3px 0}.disc a{font-weight:600}
 /* chat */
 #app{display:none;width:100%;max-width:1120px;gap:20px;min-height:0}
 aside{width:290px;flex:none;display:flex;flex-direction:column;gap:10px;overflow:auto}
@@ -89,6 +91,7 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
 .bar{display:grid;grid-template-columns:170px 1fr 48px;align-items:center;gap:10px;margin:7px 0;font-size:13.5px}
 .bar div{background:var(--bg);border-radius:6px;height:12px;overflow:hidden}.bar div i{display:block;height:100%;background:var(--brand);border-radius:6px}
 .bar b{text-align:right;font-weight:600}
+.costbox{margin-top:22px;border-top:1px solid var(--line);padding-top:18px}
 .evalbox{margin-top:22px;background:var(--tint);border-radius:14px;padding:14px 16px;font-size:14px}
 @media (max-width:860px){#login{grid-template-columns:1fr}.hero{padding:24px 24px 22px;gap:12px}.hero h1{font-size:21px}.hero ul,.hero p{display:none}.hero img{width:48px;height:48px}.form{padding:26px 24px}
  #loc{display:none}.icon{width:38px;height:38px}#sendBtn{padding:10px 14px}#text{min-width:0}
@@ -119,6 +122,11 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
   <button class="btn" id="go">Open the demo →</button>
   <button type="button" class="newuser" id="newuser">Not you? Start as a new user</button>
   <p class="fine">Don't have a password? Ask the Rafiq team. Your session stays private to this browser.</p>
+  <div class="disc"><b>Before you start</b>
+   <ul><li>Rafiq gives <b>guidance, not legal advice</b>, and is not a government service. MOHRE (80084) decides any dispute.</li>
+   <li>It never contacts your employer, agency or any office for you. You decide what to send.</li>
+   <li>It saves only what you choose to tell it, encrypted. Our chat is kept for 24 hours. You can see or delete your data at any time.</li></ul>
+   <a href="/privacy" target="_blank" rel="noopener">Privacy policy</a></div>
  </div>
 </section>
 <section id="app">
@@ -131,16 +139,21 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
    <button type="button" class="icon" id="loc" title="Share a sample location">📍</button>
    <input id="text" autocomplete="off" placeholder="Type a message… (type a question, then 📎 to send it with a file)"><button class="btn" id="sendBtn">Send</button>
    <input id="file" type="file" accept="image/jpeg,image/png,application/pdf" hidden></form>
-  <div class="note">Same agent, security checks and limits as Rafiq on WhatsApp and Telegram</div>
+  <div class="note">Guidance, not legal advice · same agent and safety checks as on WhatsApp and Telegram · <a href="/privacy" target="_blank" rel="noopener">Privacy</a></div>
  </div>
 </section>
 <section id="impact"><div class="panel"><h2>Impact so far</h2>
  <p class="sub">Totals from the audit log, which never stores message text or personal data. Live users and demo sessions are counted separately.</p>
  <div class="grid" id="stats"></div><div class="bars"><h3>Messages by agent</h3><div id="agents"></div></div>
+ <div class="costbox"><h3>Cost per conversation</h3><p class="sub" style="margin:0 0 12px">Every AI call is priced and logged; most answers come from rules and cost nothing. Totals only, last 30 days.</p>
+ <div class="grid" id="costs"></div><div class="evalmeta" id="costNote"></div></div>
+ <div class="costbox" id="scaleBox" hidden><h3>Many people at once</h3><p class="sub" style="margin:0 0 12px">Latest load test: synthetic people signing up and using Rafiq at the same moment, through the same queue, workers and database as WhatsApp.</p>
+ <div class="grid" id="scale"></div><div class="evalmeta" id="scaleNote"></div></div>
  <div class="evalbox"><div class="evalhead"><h3>Evaluation</h3><span class="evalscore" id="evalScore"></span>
  <button class="btn" id="runEval" type="button">Run the evaluation now</button></div>
  <div class="evalmeta" id="evalMeta"></div><div class="evalfail" id="evalFail"></div>
- <p class="evalmeta" style="margin:8px 0 0">Labelled test conversations run through the full agent: security checks, routing, the specialist that answers, and the output guard. It runs on a separate test database with no AI calls, so real users and costs are never touched.</p></div></div></section>
+ <p style="margin:8px 0 0"><a href="/demo/api/tests" target="_blank" rel="noopener">See every test case and its result →</a></p>
+ <p class="evalmeta" style="margin:8px 0 0">Labelled test conversations run through the full agent: security checks, routing, the specialist that answers, and the output guard. Each case runs 3 times and only counts as passed if it passed every time. It runs on a separate test database with no AI calls, so real users and costs are never touched.</p></div></div></section>
 </main>
 <script>
 const AGENTS={orchestrator:"Orchestrator",employment:"Employment agent",protection:"Protection agent",life_admin:"Life admin agent",financial:"Financial agent",wellbeing:"Wellbeing agent"};
@@ -206,11 +219,24 @@ async function impact(){const r=await fetch("/demo/api/impact",{credentials:"sam
  const j=await r.json(),a=j.all_time;let h=`<div class="stat"><b>${a.workers}</b><span>Workers using Rafiq</span></div><div class="stat"><b>${a.demo_sessions}</b><span>Demo sessions</span></div>`;
  a.metrics.forEach(m=>h+=`<div class="stat"><b>${m.value}</b><span>${esc(m.label)}</span></div>`);$("stats").innerHTML=h;
  const max=Math.max(1,...Object.values(a.agents));$("agents").innerHTML=Object.entries(a.agents).map(([k,v])=>`<div class="bar"><span>${esc(AGENTS[k]||k)}</span><div><i style="width:${Math.round(100*v/max)}%"></i></div><b>${v}</b></div>`).join("")||"<p class='sub'>No messages yet.</p>";
- showEval(j.eval)}
+ showEval(j.eval);showCosts(j.costs);showScale(j.scale)}
+function usd(v){return v<0.01?"$"+v.toFixed(4):"$"+v.toFixed(2)}
+function showCosts(c){if(!c){$("costs").innerHTML="";return}
+ const share=c.tasks?Math.round(100*c.rules_only_tasks/c.tasks):0;
+ $("costs").innerHTML=[[usd(c.cost_per_task_usd),"Average AI cost per message"],[usd(c.cost_per_ai_task_usd),"When the AI is used"],
+  [share+"%","Answered by rules ($0)"],[c.tasks.toLocaleString(),"Messages handled"],[usd(c.cost_usd),"Total AI cost"],
+  [c.avg_ms.toLocaleString()+" ms","Average reply time"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("costNote").textContent=`Model ${c.model} at $${c.price_in}/M input and $${c.price_out}/M output tokens. Hard cap: $${c.daily_budget_usd} a day for the whole service; after that Rafiq answers with rules only until midnight.`}
+function showScale(x){if(!x){$("scaleBox").hidden=true;return}$("scaleBox").hidden=false;
+ $("scale").innerHTML=[[x.users.toLocaleString(),"People at once"],[x.messages.toLocaleString(),"Messages handled"],
+  [x.msgs_per_s+"/s","Throughput"],[x.median_s+" s","Median reply time"],[x.p95_s+" s","95% of replies within"],
+  [(100*x.error_rate).toFixed(1)+"%","Errors"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("scaleNote").textContent="Ran "+ago(x.ran_at)+" on "+(x.workers?x.workers+" worker"+(x.workers>1?"s":""):"the live server")+". Scripted messages answered by rules, so reply times leave out AI thinking time (about 1 to 3 s when the AI is used). More capacity = more workers, no code changes."}
 function ago(iso){if(!iso)return"";const m=Math.round((Date.now()-Date.parse(iso))/60000);return m<1?"just now":m<60?m+" min ago":m<1440?Math.round(m/60)+" h ago":Math.round(m/1440)+" days ago"}
 function showEval(e){if(!e){$("evalScore").textContent="";$("evalMeta").textContent="No evaluation yet. Run it to see the score.";$("evalFail").textContent="";return}
  const pct=Math.round(100*e.passed/Math.max(1,e.total));$("evalScore").textContent=e.passed+" / "+e.total+" passed ("+pct+"%)";
  $("evalMeta").textContent=e.source==="live"?"Last run "+ago(e.ran_at)+(e.seconds?" · took "+e.seconds+" s":""):"Score from the latest release. Run it to check it live.";
+ if(e.runs>1)$("evalMeta").textContent+=" · each case run "+e.runs+" times, "+e.consistent+" of "+e.total+" gave the same result every time";
  $("evalFail").textContent=e.failed&&e.failed.length?"Not passed: "+e.failed.join(", "):""}
 $("runEval").onclick=async()=>{const b=$("runEval");b.disabled=true;b.textContent="Running the test conversations…";
  try{const r=await fetch("/demo/api/eval",{method:"POST",credentials:"same-origin"});const j=await r.json().catch(()=>null);

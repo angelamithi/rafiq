@@ -184,11 +184,11 @@ async def _run(msg: Incoming) -> None:
     if s.use_queue:
         from arq import create_pool
 
-        from app.worker import _redis_settings
+        from app.worker import _redis_settings, enqueue
 
         pool = await create_pool(_redis_settings())
         try:
-            job = await pool.enqueue_job("process_incoming", msg.model_dump(), _job_id=f"msg:web:{msg.message_id}")
+            job = await enqueue(msg, pool)
             if job is not None:
                 await _wait(job)
         finally:
@@ -259,7 +259,70 @@ async def impact(request: Request) -> JSONResponse:
     async with sessionmaker()() as s:
         all_time = await compute(s)
         last30 = await compute(s, 30)
-    return JSONResponse({"all_time": all_time, "last_30_days": last30, "eval": await _eval_latest()})
+    from app.ops.report import compute as ops_compute
+
+    async with sessionmaker()() as s:
+        ops = await ops_compute(s, days=30)
+    ev = await _eval_latest()
+    if ev:
+        ev = {k: v for k, v in ev.items() if k != "results"}
+    p = ops["prices"]
+    costs = {"window_days": 30, **{k: ops["window"][k] for k in ("tasks", "tasks_with_ai", "rules_only_tasks", "cost_usd",
+                                                                   "cost_per_task_usd", "cost_per_ai_task_usd", "avg_ms",
+                                                                   "error_rate")},
+             "daily_budget_usd": ops["today"]["budget_usd"], "model": p["model"].split(":")[-1],
+             "price_in": p["input_per_million_usd"], "price_out": p["output_per_million_usd"],
+             "by_agent": [a for a in ops["by_agent"] if a["agent"] not in ("none",)][:8]}
+    scale = None
+    raw = await _store.r.get("ops:loadtest:last")       # written by scripts/load_test.py
+    if raw:
+        try:
+            x = json.loads(raw)
+            scale = {k: x.get(k) for k in ("ran_at", "users", "messages", "msgs_per_s", "median_s", "p95_s", "max_s",
+                                           "error_rate", "workers")}
+        except ValueError:
+            scale = None
+    return JSONResponse({"all_time": all_time, "last_30_days": last30, "eval": ev, "costs": costs, "scale": scale})
+
+
+@router.get("/demo/api/tests", response_class=HTMLResponse)
+async def test_report(request: Request) -> HTMLResponse:
+    """Every evaluation case with its result: what was asked, which agent was expected and which answered."""
+    _enabled()
+    _session(request)
+    import html as h
+
+    ev = await _eval_latest() or {}
+    try:
+        from evals.cases import CASES
+        first = {c.id: (c.steps[0][1] if c.steps else "", ", ".join(c.tags), c.note) for c in CASES}
+    except Exception:  # noqa: BLE001
+        first = {}
+    rows = ""
+    for r in ev.get("results", []):
+        said, tags, note = first.get(r["id"], ("", "", ""))
+        ok = "✅ Passed" if r["passed"] else "❌ " + h.escape("; ".join(r.get("problems") or [])[:200])
+        if (r.get("runs") or 1) > 1:
+            ok += f"<div class=m>{int(r.get('runs_passed') or 0)} of {int(r['runs'])} runs</div>"
+        rows += (f"<tr><td><b>{h.escape(r['id'])}</b><div class=m>{h.escape(tags)}</div></td><td>{h.escape(said[:160])}</td>"
+                 f"<td>{h.escape(r.get('kind') or '')}</td><td>{h.escape(str(r.get('agent_expected') or ''))} → "
+                 f"{h.escape(str(r.get('agent_got') or ''))}</td><td>{ok}</td></tr>")
+    when = ("Run live " + h.escape(ev.get("ran_at") or "")) if ev.get("source") == "live" else "Latest release"
+    page = f"""<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex"><title>Rafiq · test results</title><style>
+body{{font-family:system-ui,-apple-system,Segoe UI,sans-serif;margin:0;padding:24px;background:#f3f6f5;color:#10201c}}
+h1{{font-size:22px;margin:0 0 4px}} p{{color:#5d6e69;margin:0 0 16px;font-size:14px;max-width:900px}}
+table{{border-collapse:collapse;width:100%;background:#fff;border:1px solid #e1e8e6;font-size:13px}}
+th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid #eef2f1;vertical-align:top}} th{{background:#fafafa}}
+.m{{color:#5d6e69;font-size:11.5px}} .s{{font-size:26px;font-weight:700;color:#04534e}}</style></head><body>
+<h1>Rafiq evaluation: every test case</h1>
+<div class=s>{ev.get('passed', 0)} / {ev.get('total', 0)} passed</div>
+<p>{when}. Each case is a labelled conversation run through the full agent (security checks, routing, the specialist that
+answers, the output guard), on a separate test database with no real users. "Agent" shows which specialist was expected
+and which one answered. Cases include attacks (prompt injection, jailbreaks, data-leak attempts), which pass when Rafiq refuses.</p>
+<table><thead><tr><th>Case</th><th>What the tester said first</th><th>Type</th><th>Agent (expected → got)</th><th>Result</th></tr></thead>
+<tbody>{rows or '<tr><td colspan=5>No results yet. Run the evaluation from the Impact tab.</td></tr>'}</tbody></table></body></html>"""
+    return HTMLResponse(page, headers={"Cache-Control": "no-store", "X-Frame-Options": "DENY"})
 
 
 # ---------------------------------------------------------------- evaluation: run it from the page
@@ -269,7 +332,8 @@ async def impact(request: Request) -> JSONResponse:
 # One run at a time for the whole service, and a fresh run at most every EVAL_COOLDOWN
 # seconds; in between, the last result is shown.
 
-EVAL_LAST, EVAL_LOCK, EVAL_COOLDOWN, EVAL_TIMEOUT = "demo:eval:last", "demo:eval:running", 300, 150
+EVAL_LAST, EVAL_LOCK, EVAL_COOLDOWN, EVAL_TIMEOUT = "demo:eval:last", "demo:eval:running", 300, 240
+EVAL_REPEAT = 3   # every case is run this many times; it only passes if it passed every time
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -280,7 +344,16 @@ def _bundled_eval() -> dict[str, Any] | None:
         return None
     res = data.get("results", [])
     return {"passed": sum(r["passed"] for r in res), "total": len(res), "failed": [r["id"] for r in res if not r["passed"]],
-            "mode": data.get("meta", {}).get("mode", "offline"), "ran_at": None, "seconds": None, "source": "bundled"}
+            "mode": data.get("meta", {}).get("mode", "offline"), "ran_at": None, "seconds": None, "source": "bundled",
+            **_consistency(data), "results": _compact(res)}
+
+
+def _consistency(data: dict[str, Any]) -> dict[str, Any]:
+    """How many cases gave the same outcome in every repeated run."""
+    res = data.get("results", [])
+    runs = int(data.get("meta", {}).get("runs", 1) or 1)
+    same = sum(r.get("runs_passed", int(r["passed"])) in (0, r.get("runs", 1)) for r in res)
+    return {"runs": runs, "consistent": same}
 
 
 async def _eval_latest() -> dict[str, Any] | None:
@@ -297,6 +370,7 @@ async def _run_eval_process() -> dict[str, Any]:
     env["PYTHONPATH"] = str(ROOT)
     started = time.monotonic()
     proc = await asyncio.create_subprocess_exec(sys.executable, str(ROOT / "scripts" / "run_evals.py"), "--out", str(out),
+                                                "--repeat", str(EVAL_REPEAT),
                                                 cwd=str(ROOT), env=env, stdout=asyncio.subprocess.DEVNULL,
                                                 stderr=asyncio.subprocess.DEVNULL)
     try:
@@ -314,7 +388,13 @@ async def _run_eval_process() -> dict[str, Any]:
     res = data.get("results", [])
     return {"passed": sum(r["passed"] for r in res), "total": len(res), "failed": [r["id"] for r in res if not r["passed"]],
             "mode": data.get("meta", {}).get("mode", "offline"), "seconds": round(time.monotonic() - started, 1),
-            "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "live"}
+            "ran_at": datetime.now(timezone.utc).isoformat(timespec="seconds"), "source": "live",
+            **_consistency(data), "results": _compact(res)}
+
+
+def _compact(res: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    keep = ("id", "kind", "passed", "agent_expected", "agent_got", "ms", "problems", "runs", "runs_passed")
+    return [{k: r.get(k) for k in keep} for r in res]
 
 
 @router.post("/demo/api/eval")

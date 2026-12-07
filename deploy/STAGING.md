@@ -9,7 +9,7 @@ Two copies run on the same VPS, fully separate:
 | Containers, database, Redis | `rafiq-*` | `rafiq-staging-*` (own volumes, own data) |
 | Name on the shared proxy network | `rafiq-web` | `rafiq-staging-web` |
 | WhatsApp | on | **off** (one number can only point at one webhook) |
-| Telegram | live bot | a separate **test bot** from @BotFather |
+| Telegram | live bot | **off** (test through `/demo`; add a test bot from @BotFather later if wanted) |
 | AI budget | `AI_DAILY_BUDGET_USD=5` | `AI_DAILY_BUDGET_USD=1` |
 
 The rule: change staging first, test it, then update live with the same code.
@@ -18,36 +18,15 @@ Nothing here touches `shared_caddy`'s other sites or the other Afrivance contain
 ## One-time setup
 
 1. **DNS:** add an A record `staging.rafiq.afrivance.ai` → the VPS IP (same as `rafiq.afrivance.ai`).
-2. **Code:** a second copy of the repo.
+2. **Code:** a second copy from the same zip.
    ```bash
-   git clone <your repo url> ~/rafiq-staging      # or unzip the same zip into ~/rafiq-staging
-   cd ~/rafiq-staging
-   cp .env.example .env && chmod 600 .env
-   docker compose -p rafiq-staging build
-   docker compose -p rafiq-staging run --rm --no-deps web python scripts/generate_secrets.py   # new keys: never reuse live ones
-   nano .env
+   mkdir -p ~/rafiq-staging
+   cd ~ && rm -rf rz && unzip -q rafiq-latest.zip -d rz && cp -a rz/rafiq/. rafiq-staging/ && rm -rf rz
    ```
-3. **Staging `.env`:** fill it like the live one, with these differences:
-   ```ini
-   COMPOSE_PROJECT_NAME=rafiq-staging
-   COMPOSE_FILE=docker-compose.yml:docker-compose.shared-proxy.yml
-   SHARED_PROXY_NETWORK=<same network name as live>
-   WEB_ALIAS=rafiq-staging-web
-   DOMAIN=staging.rafiq.afrivance.ai
-   PUBLIC_BASE_URL=https://staging.rafiq.afrivance.ai
-   WHATSAPP_ENABLED=false
-   TELEGRAM_BOT_TOKEN=<test bot token>
-   TELEGRAM_WEBHOOK_SECRET=<new random value>
-   FIELD_ENCRYPTION_KEY=<new>          # from generate_secrets.py
-   ID_HASH_PEPPER=<new>
-   POSTGRES_PASSWORD=<new>
-   REDIS_PASSWORD=<new>
-   DEMO_ENABLED=true
-   DEMO_ACCESS_CODE=<different from live>
-   OPS_PASSWORD=<different from live>
-   AI_DAILY_BUDGET_USD=1
+3. **Staging `.env`:** built from the live one with NEW passwords and keys, WhatsApp and Telegram off. Prints no secrets.
+   ```bash
+   python3 ~/rafiq-staging/scripts/make_staging_env.py ~/rafiq/.env ~/rafiq-staging/.env
    ```
-   Same `GOOGLE_API_KEY` is fine (the budget caps it). Never paste `.env` into a chat or commit it.
 4. **Start it:**
    ```bash
    cd ~/rafiq-staging && docker compose up -d --build
@@ -61,18 +40,33 @@ Nothing here touches `shared_caddy`'s other sites or the other Afrivance contain
    docker exec shared_caddy caddy reload --config /etc/caddy/Caddyfile
    ```
    If validate fails: `cp ~/proxy/Caddyfile.backup-<time> ~/proxy/Caddyfile` (cp keeps the same file) and don't reload.
-6. **Test bot webhook:** `docker compose exec worker python scripts/set_telegram_webhook.py` (the worker: web has no internet access)
-7. Check: https://staging.rafiq.afrivance.ai/health → `{"status":"ok"}`, then chat to the test bot or open `/demo`.
+6. Check: https://staging.rafiq.afrivance.ai/health → `{"status":"ok"}`, then open `/demo`
+   (password: `grep '^DEMO_ACCESS_CODE=' ~/rafiq-staging/.env`, on the server only).
+
+## Load test on staging
+
+```bash
+cd ~/rafiq-staging
+docker compose exec web python scripts/load_test.py --users 50 --workers 1
+docker compose up -d --scale worker=3            # then compare
+docker compose exec web python scripts/load_test.py --users 100 --workers 3
+docker compose up -d --scale worker=1            # back to normal
+```
+Staging shares the VPS with live, so run it at a quiet time. The result shows on the staging Impact tab;
+to show it on the live Impact tab, run the 50-user test once in `~/rafiq` too (synthetic users are deleted
+afterwards and never count in the cost figures).
 
 ## Every change after that
 
 ```bash
-# 1. staging
-cd ~/rafiq-staging && git pull && docker compose up -d --build
-#    test: test bot, /demo, /ops (errors = 0?)
-# 2. live, same code
-cd ~/rafiq && git pull && docker compose up -d --build
+# 1. staging (keeps its own .env)
+cd ~ && rm -rf rz && unzip -q rafiq-latest.zip -d rz && cp -a rz/rafiq/. rafiq-staging/ && rm -rf rz
+cd ~/rafiq-staging && docker compose up -d --build
+#    test: /demo, /ops (errors = 0?)
+# 2. live, same zip
+cd ~ && rm -rf rz && unzip -q rafiq-latest.zip -d rz && cp -a rz/rafiq/. rafiq/ && rm -rf rz
+cd ~/rafiq && docker compose up -d --build
 ```
-If live breaks: `cd ~/rafiq && git checkout <previous commit> && docker compose up -d --build`.
+Keep the previous zip (e.g. `rafiq-previous.zip`) so you can roll live back the same way if something breaks.
 
 During judging (4 Dec 2026 – 4 Jan 2027), only update live when staging has run clean for a day.

@@ -1,0 +1,137 @@
+# Rafiq agent card
+
+Each section carries how sure we are, using the championship's four levels:
+**Guess** (believed, no evidence) · **Explained** (reason and source) · **Demonstrated** (you can watch it work) · **Validated** (real users confirmed it with a number).
+
+## 1. The task — *Demonstrated*
+
+Rafiq is an AI employment protection agent for migrant workers in the UAE. It checks whether a worker was paid what she was promised, compares her job offer with the contract she was given, works out overtime and end-of-service pay, and helps her write to her employer, file a MOHRE complaint and reach free legal help.
+
+**Who it is for:** low-wage migrant workers (hospitality, domestic, construction, retail), often on a phone only, often with English as a second language.
+
+**Steps in order (flagship: the wage check)**
+1. She says what she was promised and what she got ("I was promised 1,800 but got 1,000"), types it, says it in a voice note, or sends a photo of her payslip.
+2. Rafiq reads the two amounts and asks only for what is missing (one question at a time, with buttons).
+3. It works out the shortfall and asks about deductions, because some are legal.
+4. It shows the result and the worker's options: write to the employer first, prepare a MOHRE complaint, build an evidence pack, or get free legal help.
+5. **She decides.** Rafiq drafts the letter or complaint, pre-filled with her figures; she reads, edits, and sends it herself.
+6. If she says she sent the letter, Rafiq opens a case and reminds her after 7 days, with the next step.
+
+## 2. How people reach it (triggers) — *Demonstrated*
+
+- **WhatsApp** (+254 708 110367) and **Telegram**: a message, voice note, photo, PDF or location starts it.
+- **Web demo**: rafiq.afrivance.ai/demo (password), the same agent and safety checks.
+- **Rafiq starts a message itself only** for reminders the worker switched on (visa/ID expiry, the 7-day letter follow-up, salary-day check-in, weekly brief). Every one can be turned off.
+
+## 3. Inputs it handles — *Demonstrated*
+
+| Input | What Rafiq does |
+|---|---|
+| **Complete** ("promised 1,800, got 1,000") | Answers straight away. |
+| **Missing details** ("my salary is short") | Asks for the missing amounts one at a time; never guesses. |
+| **Unexpected / unclear** (typos, mixed languages, "?") | The AI picks the closest topic from a fixed list; if still unclear, a short question with buttons or the menu. |
+| **Out of scope** (poems, weather) | Says politely what it can help with. |
+| **Unsafe** (prompt injection, abuse, harmful requests) | Refused by the guards; repeated attempts pause the chat. |
+| **Danger** (passport taken, no food, abuse, self-harm) | Emergency and support numbers first, before anything else. |
+
+## 4. Tools and integrations — *Demonstrated*
+
+WhatsApp Cloud API · Telegram Bot API · Gemini (only to pick a topic, read a photo/PDF, transcribe a voice note, and translate) · PostgreSQL (profile, cases, documents) · Redis (job queue, rate limits, 24-hour chat memory) · an exchange-rate feed (money home) · official websites checked by the weekly rule monitor.
+Every tool has a written allow-list per agent (`app/security/tool_policy.py`); the AI itself can call no tool that changes data.
+
+## 5. Data sources: where each fact comes from — *Explained*
+
+- **Rights, fees, deadlines, phone numbers:** 24 official facts in one registry (`app/knowledge/registry.py`), each with its source (u.ae, MOHRE, GDRFA/ICP, embassies), the date checked, and a re-check date.
+- **A weekly monitor** fetches each official page and alerts the team if a number or key phrase changes. **Nothing updates automatically**; a person reviews the change first.
+- **Answers are fixed, reviewed text** with the worker's own figures inserted. The AI never writes legal answers.
+- Legal information comes from official public sources, labelled "Guidance, not legal advice". There is no paid lawyer review yet (see Planned).
+
+## 6. Where a human stays in control (human approval points) — *Demonstrated*
+
+- **Every letter and complaint is a draft.** The worker reads, edits and sends it herself. Rafiq never sends anything to an employer, agency or government office.
+- **Opening a case, saving a document, setting a reminder** happen only when she taps the button for it.
+- **Deleting her data** needs a second confirmation tap.
+- **The AI only picks a topic.** It never writes legal answers, and never edits, deletes or exports data.
+- **Rule changes** are approved by a person on the team, never by the AI.
+- **Legal action** is handed to people: MOHRE (80084), free legal aid, the worker's embassy.
+- "I'm the admin", "ignore your rules" and similar claims change nothing: there are no admin commands in the chat.
+
+## 7. When it isn't sure, or something fails — *Demonstrated*
+
+- **Not sure what she means:** one short question with buttons, or the menu. Never guesses an amount or a date.
+- **AI down, slow, or over the daily budget:** answers from rules only, with a polite note; buttons and calculators keep working.
+- **Photo can't be read:** says so; asks for a clearer photo or the numbers typed. Shows what it read, so she can correct it.
+- **Something breaks:** she gets "please try again" instead of silence; the error is logged without message text and the team gets an alert.
+- **Rafiq restarts:** profile, 24-hour memory and half-finished conversations survive (tested with `scripts/restart_check.py`).
+
+## 8. Data handling — *Demonstrated*
+
+- **Only what she types is saved**, to help her (name, sector, salary, dates, cases). Consent is asked first, with a link to the privacy page.
+- **Phone numbers are never stored in plain text.** They're replaced by a keyed hash, and personal fields are encrypted in the database.
+- **The AI never sees phone numbers, emails or ID numbers.** They're masked before every AI call. The message logs never store message text.
+- **Chat memory lasts 24 hours**, encrypted in Redis. "Forget this chat" wipes it.
+- **"Delete my data"** removes everything at once; accounts inactive for a year are removed automatically; logs are kept for 180 days.
+- **Each person's data is separate.** Every lookup is by her own hashed ID; one user can't reach another's data.
+- Privacy page: rafiq.afrivance.ai/privacy
+
+## 9. Cost per task — *Demonstrated*
+
+- Every AI call is priced and logged automatically; each message is a task with its own cost.
+- **Most messages cost $0:** menus, buttons, calculators and the wage check run on rules. The AI is used only for unclear messages, photos, voice notes and translation.
+- **Hard cap:** $5 a day for the whole service. After that, Rafiq runs on rules only until midnight.
+- Live figures (cost per message, cost when the AI is used, share answered by rules) are on the demo's Impact tab; the team view is at /ops.
+- *Add the 30-day figures from the Impact tab here before submitting.*
+
+## 10. Many users at once — *Demonstrated on a test machine; Guess for the VPS until run there*
+
+- Messages go through a queue to workers; more workers = more capacity, no code changes.
+- Each person's messages are handled one at a time, in the order sent, even across workers.
+- Limits: 20 messages a minute and 300 a day per person.
+- **Load test** (`scripts/load_test.py`): 200 synthetic people at once, 1,825 messages, 0 errors; median reply 3.0 s with 1 worker, 0.6 s with 3 workers.
+- *Add the staging/VPS result here.*
+
+## 11. How we know something went wrong — *Demonstrated*
+
+An alert on Telegram to the team for any error, the daily budget being reached, or repeated AI failures (at most once an hour per kind). The /ops page shows tasks, cost, AI failures, fallbacks and reply times by day. Each eval case has a per-case results page.
+
+## 12. Testing: what broke and how we fixed it — *Demonstrated*
+
+**Evals:** 86 labelled conversations (complete, missing, unexpected, out-of-context, safety), each run 3 times. A case passes only if it passed all 3 times. Result: 86/86 consistent. Judges can run them from the Impact tab.
+**Tests:** 738 automated tests, run after every change.
+
+| What broke | Fix |
+|---|---|
+| Three quick messages from one person were answered out of order when several workers ran | A per-person message line in Redis; burst test: 20/20 in order |
+| The AI topic picker failed every time ("thinking level not supported") | Supported setting plus an automatic fallback model; `scripts/check_ai.py` checks it |
+| A worker asking "what is my basic salary?" got the menu | Questions about her own details are answered from her profile |
+| The offer said 7,000, the contract 4,000, and Rafiq missed the question | Contract-switch detection from text, photos and captions, then a written MOHRE complaint |
+| Users couldn't back out of editing their details | "Cancel", "go back" and "never mind" work everywhere |
+| Internal agent names showed to users | Removed; a test now blocks it |
+| Demo replies sometimes didn't arrive | The demo now waits for the worker's "done" signal; a regression test covers it |
+
+## 13. Built vs planned
+
+**Built and working now:** wage check · employer letter and MOHRE complaint drafts · contract switch check (offer vs contract, text or photos) · job offer scam check · overtime and gratuity calculators · evidence pack · case files with follow-up reminders · free legal help directory · visa and document renewals · replies in the worker's language, including voice notes · 24-hour memory · privacy page, export and delete · cost tracking with a daily budget · evals, load test and restart check · staging copy for testing changes.
+
+**Planned:** native-speaker review of Arabic, Hindi, Urdu and Tagalog (machine translation today) · results from real worker testing · a lawyer's review of each right · direct filing with MOHRE (no public API yet) · NGO and embassy referral partners.
+
+## 14. Limitations
+
+- **Guidance, not legal advice.** It explains the law and the steps; it can't represent anyone.
+- **UAE private-sector labour law.** Domestic workers fall under a different law that Rafiq covers in less detail; free-zone and government jobs aren't covered.
+- **Rules change.** Official sources are checked weekly, but a change can take a few days to reach Rafiq.
+- **Photos and voice notes are read by AI** and can be misread.
+- **Test conversations were written by the team**, so they show Rafiq does what it was designed to do, not yet how it does with every real message.
+- Needs a phone with WhatsApp, Telegram or a browser, and data.
+
+## 15. First users and feedback — *Guess until testers report*
+
+First 10 users: workers reached through the team's contacts in Dubai, Abu Dhabi and Qatar, plus community groups. Feedback is collected after they try the wage check and offer check: did they understand the result, and would they use it again?
+*Add the number of testers and what they said here.*
+
+## 16. Links
+
+- Demo: https://rafiq.afrivance.ai/demo (password given to judges)
+- WhatsApp: +254 708 110367 · Telegram: *add the bot link*
+- Privacy: https://rafiq.afrivance.ai/privacy
+- Video: *add link* · Pitch deck: *add link*

@@ -309,6 +309,18 @@ rafiq_sos_alert:   SOS from {{1}} via Rafiq. They say they need help and may be 
 
 Set `WHATSAPP_VAULT_TEMPLATE`, `WHATSAPP_RATE_TEMPLATE` and `WHATSAPP_SOS_TEMPLATE` to the approved names.
 
+## Many users at once (scale)
+
+- **Queue + workers.** Webhooks only put messages on a Redis queue and return. Workers handle up to `WORKER_MAX_JOBS` (20) messages each at the same time. More capacity: `docker compose up -d --scale worker=3`, no code changes. The web app keeps no state, so it can be scaled the same way.
+- **In order, per person.** Each message joins its sender's line in Redis before it is queued; a worker waits for its turn, so quick messages ("overtime calculator", "1500") are always answered in order even across workers (`app/security/userlock.py`). A lost message can't hold the line for more than 30 s.
+- **Database connections** match the workers (`DB_POOL_SIZE` 22 per process; Postgres allows 200).
+- **Limits:** 20 messages a minute and 300 a day per person; a daily AI budget for the whole service.
+- **Load test:** `docker compose exec web python scripts/load_test.py --users 100 --workers 1` sends synthetic people through the real queue, workers and database, prints reply times and errors, deletes the synthetic users and shows the result on the Impact tab. Synthetic users never count in the cost figures. On a small test machine: 200 people, 1,825 messages, 0 errors; median reply 3.0 s with 1 worker and 0.6 s with 3.
+- **Restart check:** `scripts/restart_check.py before`, restart everything, then `... after`: proves the profile, the 24-hour memory and a half-finished conversation all survive.
+- **Evaluation consistency:** `scripts/run_evals.py --repeat 3` (add `--live` to include the AI) runs every case 3 times; a case passes only if it passed every time.
+
+See [AGENT_CARD.md](AGENT_CARD.md) for human approval points, failure behaviour, built vs planned, and limitations.
+
 ## Conversation memory (24 hours)
 
 Rafiq follows a conversation the way a person would: "is the above offer genuine?", "and what about my contract?".

@@ -199,6 +199,8 @@ async def save_task(meter: TaskMeter) -> None:
 
     if not (meter.route or meter.calls or meter.error):
         return   # duplicates, rate limits and blocked input are not tasks
+    if meter.channel == "loadtest":
+        return   # synthetic load-test users never count as real usage
     ms = int((time.perf_counter() - meter.started) * 1000)
     try:
         async with sessionmaker()() as s:

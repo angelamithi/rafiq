@@ -260,3 +260,15 @@ async def test_device_cookie_alone_grants_nothing(client):
     assert (await client.post("/demo/api/send", json={"text": "hi"})).status_code == 401
     client.cookies.set("rafiq_demo_device", "f" * 32 + ".forged", path="/demo")
     assert (await client.get("/demo/api/session")).json()["returning"] is False
+
+
+async def test_impact_shows_cost_per_conversation_and_links_every_test_case(client):
+    await login(client)
+    await say(client, text="hi")
+    j = (await client.get("/demo/api/impact")).json()
+    c = j["costs"]
+    assert c["tasks"] >= 1 and "cost_per_task_usd" in c and c["daily_budget_usd"] > 0 and "results" not in (j["eval"] or {})
+    r = await client.get("/demo/api/tests")
+    assert r.status_code == 200 and "every test case" in r.text and "Passed" in r.text and "prompt injection" in r.text
+    client.cookies.clear()
+    assert (await client.get("/demo/api/tests")).status_code == 401

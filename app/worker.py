@@ -25,6 +25,7 @@ from app.db.session import init_db, sessionmaker
 from app.logging_setup import setup_logging
 from app.security.ratelimit import KV
 from app.service import process_message
+from app.security.crypto import hash_identity
 
 log = logging.getLogger(__name__)
 
@@ -58,6 +59,16 @@ class RedisKV:
         if keys:
             await self.r.delete(*keys)
 
+    # Lists: each person's message line (app/security/userlock.py)
+    async def rpush(self, key: str, value: str) -> None:
+        await self.r.rpush(key, value)
+
+    async def lrange(self, key: str, start: int, end: int) -> list[str]:
+        return [v.decode() if isinstance(v, bytes) else v for v in await self.r.lrange(key, start, end)]
+
+    async def lrem(self, key: str, count: int, value: str) -> None:
+        await self.r.lrem(key, count, value)
+
 
 def _redis_settings() -> RedisSettings:
     return RedisSettings.from_dsn(get_settings().redis_url)
@@ -70,12 +81,23 @@ async def _get_kv() -> KV:
     return _kv
 
 
-async def enqueue(msg: Incoming) -> None:
+async def enqueue(msg: Incoming, pool: ArqRedis | None = None) -> Any:
+    """Put a message on the job queue, in its sender's line so her messages are handled in order."""
     global _pool
-    if _pool is None:
-        _pool = await create_pool(_redis_settings())
+    from app.security.userlock import join_line, leave_line
+
+    if pool is None:
+        if _pool is None:
+            _pool = await create_pool(_redis_settings())
+        pool = _pool
+    kv = await _get_kv()
+    ident = hash_identity(msg.channel, msg.external_id)
+    await join_line(kv, ident, msg.message_id)
     # Job id = message id: Redis refuses duplicates, a second layer against webhook retries.
-    await _pool.enqueue_job("process_incoming", msg.model_dump(), _job_id=f"msg:{msg.channel}:{msg.message_id}")
+    job = await pool.enqueue_job("process_incoming", msg.model_dump(), _job_id=f"msg:{msg.channel}:{msg.message_id}")
+    if job is None:
+        await leave_line(kv, ident, msg.message_id)
+    return job
 
 
 async def _handle(msg: Incoming, kv: KV) -> None:
@@ -287,6 +309,6 @@ class WorkerSettings:
     ]
     on_startup = startup
     redis_settings = _redis_settings()
-    max_jobs = 20
+    max_jobs = get_settings().worker_max_jobs
     job_timeout = 60
     keep_result = 0
