@@ -30,7 +30,12 @@ def sessionmaker() -> async_sessionmaker[AsyncSession]:
 
 
 async def init_db() -> None:
+    from sqlalchemy import text
+
     async with get_engine().begin() as conn:
+        if conn.dialect.name == "postgresql":
+            # web and worker start together; on an empty database only one may create the tables.
+            await conn.execute(text("SELECT pg_advisory_xact_lock(724501)"))
         await conn.run_sync(Base.metadata.create_all)
 
 
