@@ -79,3 +79,32 @@ def test_unpaid_wages_pack_includes_the_employer_letter():
                      domestic=False, home_country="Kenya", sector="hospitality", received={"2026-10": 1000}, agreed=set())
     pdf = pk.build(f, date(2026, 11, 30), None, employer_letter="Subject: Request for my unpaid salary")
     assert pdf.startswith(b"%PDF") and len(pdf) > len(pk.build(f, date(2026, 11, 30), None))
+
+
+async def test_letter_follow_up_fits_the_whatsapp_template(chat):
+    """Outside the 24-hour window the follow-up goes through the reminder template, whose
+    variable is cut to 60 characters: it must send the short version, not a cut sentence."""
+    from datetime import date
+
+    from app.db.models import User
+    from app.db.session import sessionmaker
+    from app.modules.reminders import store
+    from app.security.crypto import encrypt
+
+    async with sessionmaker()() as s:
+        u = User(identity_hash="h-letter", channel="whatsapp", address_enc=encrypt("254700000777"),
+                 consent_status="granted", step="ready", notifications_paused=0)
+        s.add(u)
+        await s.flush()
+        await store.add(s, u.id, "wages_letter", date(2026, 12, 1), "Did your employer pay the salary you asked for in your letter? Long text")
+        await s.commit()
+        got = []
+
+        async def send(r):
+            got.append(r)
+            return True
+
+        assert await store.send_due(s, send, date(2026, 12, 1)) == 1
+    params = got[0].template_params
+    assert params == ["Has your employer paid the salary from your letter?"] and len(params[0]) <= 60
+    assert "Did your employer pay" in got[0].text          # the full text when inside the window

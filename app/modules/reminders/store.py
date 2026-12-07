@@ -13,6 +13,12 @@ from app.security.crypto import decrypt, encrypt
 
 MAX_PER_USER = 20
 
+# WhatsApp template variables are cut to 60 characters, so some reminders send a short
+# version through the template (outside the 24-hour window). The full text is used otherwise.
+TEMPLATE_TEXT = {
+    "wages_letter": "Has your employer paid the salary from your letter?",
+}
+
 
 def add_month(d: date) -> date:
     y, m = (d.year + 1, 1) if d.month == 12 else (d.year, d.month + 1)
@@ -62,7 +68,7 @@ async def send_due(session: Any, send: Any, today: date) -> int:
             text = decrypt(rem.text_enc) or ""
             try:
                 ok = bool(await send(Reminder(user_id=user.id, channel=user.channel, to=to, days=0, kind="reminder",
-                                              text=f"⏰ {text}", template_params=[text[:200]])))
+                                              text=f"⏰ {text}", template_params=[TEMPLATE_TEXT.get(rem.kind, text)[:200]])))
             except Exception:
                 ok = False
             sent += int(ok)
