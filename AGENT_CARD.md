@@ -74,14 +74,14 @@ Every tool has a written allow-list per agent (`app/security/tool_policy.py`); t
 - **Each person's data is separate.** Every lookup is by her own hashed ID; one user can't reach another's data.
 - Privacy page: rafiq.afrivance.ai/privacy
 
-## 9. Cost per task — *Demonstrated*
+## 9. Cost per successful task, price and payer — *Demonstrated (AI and WhatsApp measured); hosting and team time are estimates*
 
-- Every AI call is priced and logged automatically; each message is a task with its own cost.
-- **Most messages cost $0:** menus, buttons, calculators and the wage check run on rules. The AI is used only for unclear messages, photos, voice notes and translation.
-- **Hard cap:** $5 a day for the whole service. After that, Rafiq runs on rules only until midnight.
-- Live figures (cost per message, cost when the AI is used, share answered by rules) are on the demo's Impact tab; the team view is at /ops.
-- **Last 30 days (live service, 7 Dec 2026):** 184 messages handled · **94% answered by rules at $0** · $0.0005 per message when the AI is used · **about $0.00003 per message on average** · $0.005 total AI cost · 555 ms average reply time. Load tests are excluded from these figures.
-- At that rate, **10,000 messages would cost about $0.28** in AI.
+- A **successful task** is a real answer: a result, calculation, draft or verdict. Errors and "I didn't understand" count as costs, not successes.
+- **Fully loaded, last 30 days:** AI US$0.005 (measured, failed runs included) + WhatsApp templates US$0 (measured) + hosting US$12 (Rafiq's share of a KES 4,640 VPS, estimate) + team checking time US$20 (estimate) = about US$32, or **about US$0.20 per successful task** at today's small volume.
+- **At scale:** about US$0.06 at 1,000 tasks a month and **about US$0.04 at 10,000**. WhatsApp replies (US$0.0157 each beyond 1,000 free a month, from Oct 2026) become the main cost, not the AI. Live on /ops and the Impact tab, each line marked measured or estimate.
+- 94% of messages are answered by rules at US$0; hard AI cap of US$5 a day.
+- **Payer (proposed):** Kenya's State Department for Diaspora Affairs welfare budget, the same model as India's community welfare fund for its workers in the UAE. **Price:** KES 1,000 (about US$7.75) per active worker per year, free for the worker. **Margin:** about 41% on paid WhatsApp, about 93% on WhatsApp's free government/non-profit tier.
+- **Experiment:** written pilot commitment sought from the Embassy, the State Department and a diaspora leader by 31 Dec 2026; if fewer than 1 of 3 commits, the lead payer switches to UAE employers' worker-welfare budgets. No payments taken during the championship.
 
 ## 10. Many users at once — *Demonstrated on the production server*
 
@@ -107,7 +107,7 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 ## 12. Testing: what broke and how we fixed it — *Demonstrated*
 
 **Evals:** 88 labelled conversations (complete, missing, unexpected, out-of-context, safety), each run 3 times. A case passes only if it passed all 3 times. Result: 88/88, the same every time. Judges can run them from the Impact tab.
-**Tests:** 759 automated tests, run after every change.
+**Tests:** 763 automated tests, run after every change.
 
 | What broke | Fix |
 |---|---|

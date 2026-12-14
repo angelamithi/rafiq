@@ -123,6 +123,12 @@ th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid #f0f1f3}} th{{ba
 <div class="muted">{w['tasks']:,} tasks · {_money(w['cost_usd'])} total · {_money(w['cost_per_task_usd'])} per task ·
 {w['errors']:,} errors · {w['fallbacks']:,} fallbacks</div>
 {_table(d['by_day'], [('day', 'Day'), ('tasks', 'Tasks'), ('cost_usd', 'AI cost'), ('errors', 'Errors')])}
+<h2>Cost per successful task, fully loaded (last {d['fully_loaded']['days']} days)</h2>
+<div class="muted">{d['fully_loaded']['successful_tasks']:,} of {d['fully_loaded']['tasks']:,} tasks succeeded
+({d['fully_loaded']['success_rate']:.0%}) · total {_money(d['fully_loaded']['total_usd'])} ·
+<b>{_money(d['fully_loaded']['per_successful_task_usd']) if d['fully_loaded']['per_successful_task_usd'] is not None else '–'} per successful task</b> ·
+at 1,000 tasks/month {_money(d['fully_loaded']['at_1000_tasks_usd'])} · at 10,000 {_money(d['fully_loaded']['at_10000_tasks_usd'])}</div>
+{_table(d['fully_loaded']['lines'], [('name', 'Cost line'), ('usd', 'USD'), ('basis', 'Measured or estimate')])}
 <h2>By agent</h2>
 {_table(d['by_agent'], [('agent', 'Agent'), ('tasks', 'Tasks'), ('cost_usd', 'AI cost'), ('cost_per_task_usd', 'Per task')])}
 <h2>By AI use</h2>

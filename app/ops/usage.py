@@ -210,3 +210,15 @@ async def save_task(meter: TaskMeter) -> None:
             await s.commit()
     except Exception:
         log.warning("Could not save task log")
+
+
+TEMPLATE_PURPOSE = "wa_template"
+
+
+async def record_template() -> None:
+    """A delivered WhatsApp template message: a channel fee, logged beside AI calls so the
+    fully loaded cost per task includes it. Never breaks the send if logging fails."""
+    try:
+        await _save(TEMPLATE_PURPOSE, "whatsapp", 0, 0, int(round(get_settings().whatsapp_template_usd * 1e6)), True, None)
+    except Exception:  # noqa: BLE001
+        log.warning("Could not record a WhatsApp template fee")

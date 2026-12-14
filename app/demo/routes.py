@@ -272,7 +272,8 @@ async def impact(request: Request) -> JSONResponse:
                                                                    "error_rate")},
              "daily_budget_usd": ops["today"]["budget_usd"], "model": p["model"].split(":")[-1],
              "price_in": p["input_per_million_usd"], "price_out": p["output_per_million_usd"],
-             "by_agent": [a for a in ops["by_agent"] if a["agent"] not in ("none",)][:8]}
+             "by_agent": [a for a in ops["by_agent"] if a["agent"] not in ("none",)][:8],
+             "loaded": ops["fully_loaded"]}
     scale = None
     raw = await _store.r.get("ops:loadtest:last")       # written by scripts/load_test.py
     if raw:

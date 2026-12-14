@@ -96,6 +96,15 @@ class Settings(BaseSettings):
     # Prices in US dollars per million tokens. Set them from Google's Gemini pricing page for your model.
     llm_price_input_per_million: float = 0.50
     llm_price_output_per_million: float = 3.00
+    # Fully loaded cost per successful task (Masterclass 3): monthly fixed costs Rafiq carries.
+    # Estimates unless replaced with real bills; shown labelled on /ops and the Impact tab.
+    hosting_monthly_usd: float = 12.0          # Rafiq's share of the VPS (KES 4,640/month shared by ~3 apps)
+    team_check_hours_monthly: float = 2.0      # team time reviewing /ops, alerts and rule changes
+    team_hour_usd: float = 10.0                # value of one hour of that time
+    whatsapp_template_usd: float = 0.0157      # Meta's UAE utility template rate, per delivered message
+    whatsapp_service_usd: float = 0.0157       # Meta's UAE rate for replies, charged again from 1 Oct 2026
+    whatsapp_service_free_monthly: int = 1000  # free replies per number per month
+    whatsapp_replies_per_task: float = 2.0     # estimate: messages Rafiq sends per WhatsApp task
     ai_daily_budget_usd: float = 5.0        # whole service; when reached, Rafiq answers with rules only until midnight UTC
     ops_password: str = ""                  # opens /ops (HTTP Basic, user "ops"); empty = page off
     ops_alert_telegram_chat_id: str = ""    # Telegram chat for error/budget alerts; empty = ADMIN_TELEGRAM_CHAT_ID

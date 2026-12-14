@@ -202,3 +202,6 @@ async def send_template(client: "WhatsAppClient", to: str, name: str, language: 
     if r.status_code >= 400:
         log.error("WhatsApp template send failed: status=%s %s", r.status_code, meta_error(r))
         r.raise_for_status()
+    from app.ops.usage import record_template
+
+    await record_template()

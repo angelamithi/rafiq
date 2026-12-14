@@ -97,7 +97,7 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
  #loc{display:none}.icon{width:38px;height:38px}#sendBtn{padding:10px 14px}#text{min-width:0}
  #app{flex-direction:column}aside{width:auto;flex-direction:row;overflow-x:auto;padding-bottom:4px}aside h3{display:none}
  .scn{flex:none;width:200px}.phone{height:calc(100vh - 250px)}.brand span{display:none}main{padding:16px 10px}}
-</style></head><body>
+table.loaded{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}table.loaded td,table.loaded th{text-align:left;padding:6px 8px;border-bottom:1px solid rgba(0,0,0,.08)}</style></head><body>
 <header><img class="logo" src="data:image/png;base64,__ICON__" alt="">
 <div class="brand"><b>Rafiq</b><span>AI employment protection agent for workers in the UAE</span></div>
 <div class="tabs" id="tabs"><button id="tChat" class="on">Chat</button><button id="tImpact">Impact</button></div>
@@ -146,7 +146,10 @@ form#bar{display:flex;gap:8px;align-items:center;padding:10px 12px;border-top:1p
  <p class="sub">Totals from the audit log, which never stores message text or personal data. Live users and demo sessions are counted separately.</p>
  <div class="grid" id="stats"></div><div class="bars"><h3>Messages by agent</h3><div id="agents"></div></div>
  <div class="costbox"><h3>Cost per conversation</h3><p class="sub" style="margin:0 0 12px">Every AI call is priced and logged; most answers come from rules and cost nothing. Totals only, last 30 days.</p>
- <div class="grid" id="costs"></div><div class="evalmeta" id="costNote"></div></div>
+ <div class="grid" id="costs"></div><div class="evalmeta" id="costNote"></div>
+ <h3 style="margin:22px 0 6px">Cost per successful task, everything included</h3>
+ <p class="sub" style="margin:0 0 12px">Every cost in the last 30 days, failed runs included, divided by the tasks that worked. Fixed costs are labelled estimates until replaced with bills.</p>
+ <div class="grid" id="loaded"></div><table class="loaded" id="loadedLines"></table></div>
  <div class="costbox" id="scaleBox" hidden><h3>Many people at once</h3><p class="sub" style="margin:0 0 12px">Latest load test: synthetic people signing up and using Rafiq at the same moment, through the same queue, workers and database as WhatsApp.</p>
  <div class="grid" id="scale"></div><div class="evalmeta" id="scaleNote"></div></div>
  <div class="evalbox"><div class="evalhead"><h3>Evaluation</h3><span class="evalscore" id="evalScore"></span>
@@ -219,7 +222,7 @@ async function impact(){const r=await fetch("/demo/api/impact",{credentials:"sam
  const j=await r.json(),a=j.all_time;let h=`<div class="stat"><b>${a.workers}</b><span>Workers using Rafiq</span></div><div class="stat"><b>${a.demo_sessions}</b><span>Demo sessions</span></div>`;
  a.metrics.forEach(m=>h+=`<div class="stat"><b>${m.value}</b><span>${esc(m.label)}</span></div>`);$("stats").innerHTML=h;
  const max=Math.max(1,...Object.values(a.agents));$("agents").innerHTML=Object.entries(a.agents).map(([k,v])=>`<div class="bar"><span>${esc(AGENTS[k]||k)}</span><div><i style="width:${Math.round(100*v/max)}%"></i></div><b>${v}</b></div>`).join("")||"<p class='sub'>No messages yet.</p>";
- showEval(j.eval);showCosts(j.costs);showScale(j.scale)}
+ showEval(j.eval);showCosts(j.costs);showLoaded(j.costs&&j.costs.loaded);showScale(j.scale)}
 function usd(v){if(!v)return"$0";if(v<0.0001)return"$"+Number(v.toPrecision(2)).toFixed(6).replace(/0+$/,"");return v<0.01?"$"+v.toFixed(4):"$"+v.toFixed(2)}
 function showCosts(c){if(!c){$("costs").innerHTML="";return}
  const share=c.tasks?Math.round(100*c.rules_only_tasks/c.tasks):0;
@@ -227,6 +230,13 @@ function showCosts(c){if(!c){$("costs").innerHTML="";return}
   [share+"%","Answered by rules ($0)"],[c.tasks.toLocaleString(),"Messages handled"],[usd(c.cost_usd),"Total AI cost"],
   [c.avg_ms.toLocaleString()+" ms","Average reply time"]].map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
  $("costNote").textContent=`Model ${c.model} at $${c.price_in}/M input and $${c.price_out}/M output tokens. Hard cap: $${c.daily_budget_usd} a day for the whole service; after that Rafiq answers with rules only until midnight.`}
+function showLoaded(L){if(!L){$("loaded").innerHTML="";$("loadedLines").innerHTML="";return}
+ const per=L.per_successful_task_usd==null?"–":"$"+L.per_successful_task_usd.toFixed(3);
+ $("loaded").innerHTML=[[per,"Per successful task today"],[Math.round(100*L.success_rate)+"%","Tasks that succeeded"],
+  ["$"+L.at_1000_tasks_usd.toFixed(3),"Per task at 1,000 a month"],["$"+L.at_10000_tasks_usd.toFixed(3),"Per task at 10,000 a month"]]
+  .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("loadedLines").innerHTML="<tr><th>Cost line (30 days)</th><th>USD</th><th></th></tr>"+L.lines.map(x=>`<tr><td>${x.name}</td><td>$${x.usd.toFixed(x.usd<1?4:2)}</td><td>${x.basis}</td></tr>`).join("")
+  +`<tr><td><b>Total</b></td><td><b>$${L.total_usd.toFixed(2)}</b></td><td></td></tr>`}
 function showScale(x){if(!x){$("scaleBox").hidden=true;return}$("scaleBox").hidden=false;
  $("scale").innerHTML=[[x.users.toLocaleString(),"People at once"],[x.messages.toLocaleString(),"Messages handled"],
   [x.msgs_per_s+"/s","Throughput"],[x.median_s+" s","Median reply time"],[x.p95_s+" s","95% of replies within"],

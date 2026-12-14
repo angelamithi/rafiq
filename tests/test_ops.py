@@ -290,3 +290,48 @@ def test_italic_is_rendered_not_shown_as_underscores():
     from app.demo.page import PAGE
 
     assert "<i>$2</i>" in PAGE                                 # the web demo renders _italic_ too
+
+
+def test_fully_loaded_cost_counts_every_line_and_divides_by_successes():
+    from app.ops.report import fully_loaded
+
+    r = fully_loaded(30, ai_usd=0.005, template_usd=0.0314, template_sends=2, successful=150, tasks=184)
+    names = [x["name"] for x in r["lines"]]
+    assert any("AI" in n for n in names) and any("WhatsApp" in n for n in names)
+    assert any("Hosting" in n for n in names) and any("checking" in n for n in names)
+    assert {x["basis"] for x in r["lines"]} == {"measured", "estimate"}
+    total = 0.005 + 0.0314 + 12.0 + 2 * 10.0
+    assert r["total_usd"] == round(total, 2)
+    assert r["per_successful_task_usd"] == round(total / 150, 4)
+    assert r["at_10000_tasks_usd"] < r["at_1000_tasks_usd"] < r["per_successful_task_usd"]   # fixed costs spread out
+
+
+async def test_template_fee_is_recorded(chat):
+    from sqlalchemy import select
+
+    from app.db.models import AiUsage
+    from app.db.session import sessionmaker
+    from app.ops.usage import TEMPLATE_PURPOSE, record_template
+
+    await record_template()
+    async with sessionmaker()() as s:
+        rows = (await s.execute(select(AiUsage).where(AiUsage.purpose == TEMPLATE_PURPOSE))).scalars().all()
+    assert len(rows) == 1 and rows[0].cost_micro == 15700
+
+
+async def test_failed_and_not_understood_tasks_are_not_successes(chat):
+    from datetime import date
+
+    from app.db.models import TaskLog
+    from app.db.session import sessionmaker
+    from app.ops.report import compute
+
+    async with sessionmaker()() as s:
+        today = date.today()
+        s.add_all([TaskLog(day=today, task_ref="a", channel="web", route="pay"),
+                   TaskLog(day=today, task_ref="b", channel="web", route="fallback"),
+                   TaskLog(day=today, task_ref="c", channel="web", route="pay", error=True)])
+        await s.commit()
+        d = await compute(s, days=1)
+    assert d["window"]["successful_tasks"] >= 1
+    assert d["fully_loaded"]["successful_tasks"] == d["window"]["successful_tasks"]
