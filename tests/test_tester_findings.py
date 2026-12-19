@@ -273,3 +273,66 @@ async def test_misspelt_fee_question_reaches_the_answer_through_the_ai_picker(ch
     chat.intent_model = FakeVision(text="job_fee")
     r = await chat.say("agant wants 3000 for visa")
     assert "Don't pay this" in Chat.text_of(r)
+
+
+async def test_tester7_passport_kept_and_scared(chat):
+    """Tester 7 (19 Dec 2026): 'My boss no give passport, wallah i scared' got the letters menu."""
+    from tests.conftest import Chat, onboard
+    from tests.test_documents import FakeVision
+
+    await onboard(chat)
+    chat.intent_model = FakeVision(text="letters")        # what the AI picked on the day; the rule must win first
+    r = await chat.say("My boss no give passport,wallah i scared")
+    text = Chat.text_of(r)
+    assert "letters and forms" not in text.lower()
+    assert "isn't allowed to keep your passport" in text and "scared" in text and "Are you safe" in text
+    assert "task:form:passport" in Chat.ids_of(r)
+
+
+@pytest.mark.parametrize("text", [
+    "My boss no give passport,wallah i scared", "madam refuse to return my pasport", "employer keeping my passport",
+    "my passport is still with the company", "i cant get my passport back", "they dont want to give me my passport",
+    "my passport not returned",
+])
+def test_passport_kept_in_her_words(text):
+    from app.modules.protection.node import single_sign
+    assert single_sign(text) == "passport"
+
+
+@pytest.mark.parametrize("text", ["i lost my passport", "how do i renew my passport", "my passport expires next month"])
+def test_passport_questions_are_not_alarms(text):
+    from app.modules.protection.node import single_sign
+    assert single_sign(text) is None
+
+
+# Tester 8 (19 Dec 2026): three messages in a row got "Sorry, I didn't understand that".
+@pytest.mark.parametrize("message,expected", [
+    ("Am tired of this company", "allowed to leave your job"),
+    ("They say if i complaim they cancel my visa", "Threats"),
+    ("Can i use rafiq without giving my name?", "don't have to give your real name"),
+])
+async def test_tester8_by_rule(chat, message, expected):
+    from tests.conftest import Chat, onboard
+
+    await onboard(chat)
+    r = await chat.say(message)
+    assert expected in Chat.text_of(r)
+
+
+@pytest.mark.parametrize("label,message,expected", [
+    ("leave_job", "this company finish me i go", "allowed to leave your job"),
+    ("threatened", "manager shout he will send police on me", "Threats"),
+    ("privacy_question", "is my name hidden here", "don't have to give your real name"),
+    ("sign_paper", "madam bring arabic paper i put my hand", "Don't sign anything"),
+    ("sent_home", "they finish my work yesterday", "still owe you"),
+    ("need_help", "life here very bad brother", "I'm here, and I'll help you"),
+])
+async def test_tester8_the_ai_picker_can_reach_every_new_answer(chat, label, message, expected):
+    """When the rules miss, the AI picker now has a topic for each of these answers."""
+    from tests.conftest import Chat, onboard
+    from tests.test_documents import FakeVision
+
+    await onboard(chat)
+    chat.intent_model = FakeVision(text=label)
+    r = await chat.say(message)
+    assert expected in Chat.text_of(r), Chat.text_of(r)[:200]

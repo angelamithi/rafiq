@@ -189,7 +189,7 @@ _LOOKUP = {phrase: cmd for cmd, phrases in COMMANDS.items() for phrase in phrase
 for _key, _phrases in ARRIVAL_TOPICS.items():
     for _p in _phrases:
         _LOOKUP.setdefault(_p, f"arrive_topic:{_key}")
-PRIVACY_COMMANDS = {"privacy", "privacy_safe", "export", "delete", "forget_chat"}
+PRIVACY_COMMANDS = {"privacy", "privacy_safe", "privacy_general", "export", "delete", "forget_chat"}
 ALWAYS_AVAILABLE = {"help"} | PRIVACY_COMMANDS  # work even in the middle of setup
 LEGAL_COMMANDS = {"legal", "visa", "medicine_prompt", "work", "post", "rules"}
 PLAN_COMMANDS = {"plan", "plan_date"}
@@ -328,7 +328,45 @@ _OFF_TOPIC = re.compile(
     r"capital of|tell me a story|write (?:a|me a) poem)\b", re.I)
 _WORK_WORDS = re.compile(r"\b(employer|boss|salary|pay|paid|work(?:ing)?|job|visa|contract|room|accommodation|"
                          r"camp|site|heat|outside|overtime|sick|hurt|injur\w*|agent|company|sponsor|passport)\b", re.I)
-TOPIC_ROUTE = {"gratuity": "pay", "job_fee": "job_safety", "job_switch": "tasks", "off_topic": "menu"}
+# ---- Plain, short words (most workers don't write full sentences) -------------------------------
+_SENT_HOME = re.compile(
+    r"\b(say|says|said|saying|told|tell)\b.{0,15}\b(go home|go back home|go back|get out|don'?t come|dont come|no more job|finish(ed)? job)\b"
+    r"|\b(fired|terminated|sacked|kicked (?:me )?out|chased (?:me )?away|sent (?:me )?home|lost my job|finish(?:ed)? my contract)\b", re.I)
+_LEAVE_JOB = re.compile(
+    r"\b(want|wanna|need|like|would like|planning)\s+(to\s+)?(leave|quit|resign|stop|go from|run from|change)\b.{0,15}"
+    r"\b(this |my |the |from )?(job|work|company|employer|boss|madam|here|place)\b"
+    r"|\btired (of|with) (this |my |the )?(job|work|company|boss|employer|madam|place)\b"
+    r"|\b(can i|how (?:do|can) i|how to|i want to|i wanna)\s+(leave|quit|resign)\b", re.I)
+_SIGN_PAPER = re.compile(
+    r"\b(sign|signing|signature)\b.{0,40}\b(don'?t|dont|do not|cannot|can'?t|not)\s+(understand|read|know)\b"
+    r"|\b(sign|signing)\b.{0,30}\b(arabic|forc\w*|pressure|must|or else|quickly)\b"
+    r"|\b(forc\w*|pressur\w*|making me|want me to|saying)\s+(me\s+)?(to\s+)?sign\b", re.I)
+_OVERTIME_PLAIN = re.compile(
+    r"\b(\d{1,2}|many|long|extra)\s*(hours?|hrs?)\b.{0,30}\b(no|not|without|never)\b.{0,12}\b(extra|overtime|more|ot|pay|paid|money)\b"
+    r"|\bno (overtime|ot|extra) (money|pay|salary)\b|\b(overtime|ot)\b.{0,15}\b(not|no|never)\s+(paid|pay|given|give)\b", re.I)
+_UNPAID_PLAIN = re.compile(
+    r"\b(boss|employer|company|madam|sponsor|kafeel|they|he|she|manager)\b.{0,20}\b(not|no|never|don'?t|dont|didn'?t|didnt|refus\w*|stop(?:ped)?)\s+"
+    r"(pay|paying|paid|give|giving)\b(?!.{0,15}(passport|phone))"
+    r"|\b(salary|money|pay|payment|wages?)\b.{0,15}\b(gone|missing|where|late|delay\w*|not (?:come|came|coming|reach\w*|arrive\w*)|no come|never came)\b"
+    r"|\b(no|without)\s+(salary|pay|wages?)\b", re.I)
+_WRONG_PAY = re.compile(
+    r"\b(salary|money|pay|payment|wages?)\b.{0,15}\b(not correct|incorrect|wrong|less|short|cut|reduc\w*|not (?:full|complete|right|enough))\b"
+    r"|\b(cut|deduct\w*|reduc\w*)\b.{0,15}\b(my )?(salary|money|pay)\b", re.I)
+# Help without saying what with: "can u help me please am suffering", "i dont no what to do", "my company is cheating me"
+_NEED_HELP = re.compile(
+    r"\b(suffer\w*|struggl\w*|stress\w*|cheat\w*|big problem|have a problem|got a problem|having problem|"
+    r"(don'?t|dont|do not) (know|no) what to do|what (?:can|should|do) i do|help me please|please help|pls help|plz help|can u help|can you help)\b", re.I)
+
+# "Can I use Rafiq without giving my name?", "can i stay anonymous"
+_ANON = re.compile(r"\b(without|no need|don'?t|dont|not)\b.{0,20}\b(giv\w*|tell\w*|shar\w*|us\w*)?\s*(my\s+)?(real\s+)?(name|identity|id|details)\b"
+                   r"|\banonymous\w*\b|\bhide my (name|identity)\b", re.I)
+TOPIC_ROUTE = {"gratuity": "pay", "job_fee": "job_safety", "job_switch": "tasks", "off_topic": "menu",
+               "sent_home": "menu", "leave_job": "menu", "sign_paper": "menu", "overtime_calc": "pay",
+               "salary_late": "pay", "wage_check": "pay", "need_help": "menu", "privacy_general": "menu"}
+
+
+def need_help(text: str) -> bool:
+    return len(text or "") <= 160 and bool(_NEED_HELP.search(text or ""))
 
 
 def topic_from_text(text: str) -> str | None:
@@ -342,6 +380,11 @@ def topic_from_text(text: str) -> str | None:
         return "job_fee"
     if _JOB_SWITCH.search(s):
         return "job_switch"
+    if len(s) <= 200:
+        for pattern, cmd in ((_SENT_HOME, "sent_home"), (_SIGN_PAPER, "sign_paper"), (_LEAVE_JOB, "leave_job"),
+                             (_OVERTIME_PLAIN, "overtime_calc"), (_WRONG_PAY, "wage_check"), (_UNPAID_PLAIN, "salary_late")):
+            if pattern.search(s):
+                return cmd
     # Last: only short messages with no sign of a work problem ("rain" in "my room leaks when it rains" stays a problem).
     if len(s) <= 120 and _OFF_TOPIC.search(s) and not _WORK_WORDS.search(s):
         return "off_topic"
@@ -355,6 +398,8 @@ def detect_command(text: str) -> str | None:
     raw = text or ""
     if len(raw) <= 200 and _PRIVACY_Q.search(raw):
         return "privacy_safe"
+    if len(raw) <= 200 and _ANON.search(raw) and re.search(r"\b(rafiq|you|this|use|chat|app|bot)\b", raw, re.I):
+        return "privacy_general"
     if len(raw) <= 200 and _NO_REPLY.search(raw):
         return "letter_no_reply"
     if len(s) <= 50 and _LEAVE.match(s):
@@ -488,6 +533,9 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if (msg.kind == "text" and user.step == "ready" and user.consent_status == "granted"
             and looks_official(state.get("text", ""))):
         return {"command": "rnw_sms", "route": "renewals"}      # a forwarded ICP/GDRFA/Amer status message
+    if (msg.kind == "text" and user.step == "ready" and user.consent_status == "granted"
+            and _SENT_HOME.search(state.get("text", "")) and len(state.get("text", "")) <= 200):
+        return {"command": "sent_home", "route": "menu"}       # "boss say go home no salary": what she's owed first
     if (msg.kind == "text" and user.step == "ready" and user.consent_status == "granted"
             and looks_like_shortfall(state.get("text", "")) and not looks_like_offer(state.get("text", ""))):
         return {"command": "wage_check", "route": "pay"}        # "I was supposed to get 1800 but only got 1000"
@@ -688,6 +736,8 @@ async def _decide(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     cfg = ctx(config)
     found = await understand(text, user=user, cfg=cfg, settings=cfg.get("settings") or get_settings())
     if found is None:
+        if decided.get("route") == "fallback" and need_help(text):
+            return {"command": "need_help", "route": "menu"}
         return decided
     if mid_question:
         user.step = "ready"                    # she moved on: leave the old question

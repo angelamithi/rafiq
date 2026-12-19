@@ -37,14 +37,22 @@ INDICATORS: dict[str, tuple[str, str]] = {
     "debt": ("Made to repay a recruitment fee or debt", r"(repay|pay\s*back|return)\s+(the\s+|my\s+|his\s+)?(recruitment|agency|agent|visa|ticket)"
              r"|(can'?t|cannot|not\s+allowed\s+to)\s+(leave|go|quit|resign)\s+(until|unless|before)\s+(i\s+)?(pay|repay|return)"
              r"|\bowe\s+(the\s+)?(agency|agent|boss|employer|sponsor|madam)"),
-    "passport": ("Passport kept by someone else", r"(took|taken|take|keeps?|kept|holding|holds|confiscat\w*)\s+(away\s+)?(my\s+)?passport"
-                 r"|passport\s+(is\s+)?(with\s+(my\s+)?(boss|employer|madam|sponsor|agent)|taken|kept)"),
+    # Also pidgin and misspellings: "my boss no give passport", "madam refuse to return my pasport".
+    "passport": ("Passport kept by someone else",
+                 r"(took|taken|take|takes|keeps?|keeping|kept|holding|holds|hold|confiscat\w*|seized?)\s+(away\s+)?(my\s+|our\s+)?(pass?port|passpot|paspot)"
+                 r"|(pass?port|passpot|paspot)\s+(is\s+)?(still\s+)?(with\s+(my\s+|the\s+)?(boss|employer|madam|sponsor|agent|company|kafeel|office)|taken|kept)"
+                 r"|(no|not|never|won'?t|wont|doesn'?t|dont|don'?t|didn'?t|refus\w*|reject\w*)\s+(to\s+)?(want\s+to\s+)?"
+                 r"(give|giving|gives|gave|return|returning|returns|hand|release|send)\s+(me\s+|us\s+)?(back\s+)?(my\s+|our\s+|the\s+)?(pass?port|passpot|paspot)"
+                 r"|(can'?t|cannot|can not|unable to)\s+(get|have|take)\s+(back\s+)?(my\s+)?(pass?port|passpot|paspot)\s*(back)?"
+                 r"|(pass?port|passpot|paspot)\b.{0,25}\b(not|no|never)\s+(given|returned|give|return)"),
     "confined": ("Not allowed to leave or locked in", r"lock(ed|s)?\s+(me\s+)?(in|inside|up)\b|not\s+allowed\s+(to\s+)?(go\s+out|leave|outside)"
                  r"|can'?t\s+(go\s+out|leave\s+the\s+(house|room|villa|camp|building))|won'?t\s+let\s+me\s+(go\s+out|leave)"),
     "violence": ("Physical or sexual abuse", r"\b(beat|beats|beaten|beating|hit|hits|hitting|slapped|kicked|punched|raped?|molest\w*)\s+(me|her|us)\b"
                  r"|\btouch(ed|es|ing)\s+me\b|sexual(ly)?\s+(abuse|harass)"),
     "threats": ("Threats", r"threat(en|ens|ened|ening)?\s+(me|to)|(will|going\s+to|gonna)\s+(kill|hurt|deport|jail|report)\s+me"
-                r"|(file|open)\s+(an?\s+)?absconding"),
+                r"|(file|open)\s+(an?\s+)?absconding"
+                r"|\b(say|says|said|saying|told|tell|warn\w*|threat\w*)\b.{0,40}\b(cancel|block|finish|stop|remove)\w*\s+(my\s+)?visa"
+                r"|\bif\s+i\s+(complai\w*|compla\w*|report|go\s+to\s+(?:mohre|police|labour)|leave|resign)\w*.{0,40}\b(cancel|deport|jail|police|ban|visa|absconding)"),
     "no_rest": ("No rest day or extreme hours", r"no\s+(day\s+off|rest\s+day|off\s+day|days\s+off)|(1[5-9]|2[0-4])\s+hours?\s+(a|per|every|each)\s+day"
                 r"|work\s+(every\s+single\s+day|7\s+days\s+a\s+week)"),
     "phone": ("Phone taken away", r"(took|taken|take|keeps?|kept|confiscat\w*)\s+(away\s+)?(my\s+)?(phone|mobile)"),
@@ -123,10 +131,12 @@ def assess(text: str) -> list[str]:
 # One sign on its own still gets a clear, calm answer (not the "forced labour" warning).
 # Left to other modules: unpaid wages (wage check), job/contract differences (contract
 # check) and long hours (overtime), which have their own flows.
+_SCARED = re.compile(r"\b(scared|scare|afraid|fear|feared|frightened|terrified|worried|panic\w*|nervous|ogopa|naogopa|dar|darr)\b", re.I)
 SINGLE = {"passport", "phone", "food", "violence", "threats", "confined", "forced", "debt"}
 
 SINGLE_STRINGS: dict[str, dict[str, str]] = {
     "pro_single": {"en": "🛡️ I'm sorry this is happening. {fact}\n\n*Are you safe right now?*"},
+    "pro_single_scared": {"en": "🛡️ I'm sorry this is happening. It makes sense that you feel scared, and you did the right thing by telling me. {fact}\n\n*Are you safe right now?*"},
     "pro_f_passport": {"en": "In the UAE, an employer isn't allowed to keep your passport or Emirates ID. You can ask for it back "
                              "in writing, and report it to MOHRE on *80084* if it isn't returned."},
     "pro_f_phone": {"en": "Nobody is allowed to take your phone to stop you contacting your family or getting help."},
@@ -189,7 +199,8 @@ async def protection(state: AgentState, config: RunnableConfig) -> dict[str, Any
             await kv.set(f"pro_signs:{user.id}", sign, ex=3600)
         extra = (Button(id="task:form:passport", title=t("btn_pro_passport_letter", lang)) if sign == "passport"
                  else Button(id="pro:help", title=t("pro_m_help", lang)[:20]))
-        return _out(state, Outgoing(text=t("pro_single", lang, fact=t(f"pro_f_{sign}", lang) if sign else ""),
+        key = "pro_single_scared" if _SCARED.search(state.get("text", "")) else "pro_single"
+        return _out(state, Outgoing(text=t(key, lang, fact=t(f"pro_f_{sign}", lang) if sign else ""),
                                     buttons=[Button(id="pro:danger", title=t("btn_pro_danger", lang)),
                                              Button(id="pro:safe", title=t("btn_pro_safe", lang)), extra]),
                     events=_ev(state, ("protection_single", sign)))

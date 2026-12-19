@@ -287,6 +287,18 @@ async def menu(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if onboarding_active:  # finish setting up first; keep the user on track
         return _out(state, ui.text("use_buttons", lang), reprompt(user, config))  # type: ignore[arg-type]
 
+    if action == "privacy_general":
+        return _out(state, ui.text("privacy_general", lang), ui.privacy_menu(lang), events=_event(state, "privacy_question"))
+    if action == "threatened":
+        from app.channels.base import Button as _Btn
+
+        return _out(state, Outgoing(text=t("pro_single", lang, fact=t("pro_f_threats", lang)),
+                                    buttons=[_Btn(id="pro:danger", title=t("btn_pro_danger", lang)),
+                                             _Btn(id="pro:safe", title=t("btn_pro_safe", lang)),
+                                             _Btn(id="pro:help", title=t("pro_m_help", lang)[:20])]),
+                    events=_event(state, "protection_single", "threats"))
+    if action in ("need_help", "leave_job", "sent_home", "sign_paper"):
+        return _out(state, *ui.plain_help(action, lang), events=_event(state, "plain_help", action))
     if action == "off_topic":
         return _out(state, ui.text("off_topic", lang), ui.main_menu(lang), events=_event(state, "off_topic"))
     if action == "privacy":
@@ -360,6 +372,8 @@ async def privacy(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             msgs.append(rp)
         return _out(state, *msgs, events=_event(state, "data_exported"))
 
+    if cmd == "privacy_general":
+        return _out(state, ui.text("privacy_general", lang), ui.privacy_menu(lang), events=_event(state, "privacy_question"))
     if cmd == "privacy_safe":
         return _out(state, ui.text("privacy_safe", lang), ui.privacy_menu(lang), events=_event(state, "privacy_question"))
     msgs = [ui.privacy_menu(lang)]

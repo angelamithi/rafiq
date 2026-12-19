@@ -301,3 +301,22 @@ def prompt_for_step(step: str, lang: str | None, user: User, *, months: int = 12
         case "edit":
             return edit_menu(lang)
     return None
+
+
+def plain_help(kind: str, lang: str | None) -> list[Outgoing]:
+    """Short worker messages that name a situation but not a task: a calm answer and the next steps."""
+    if kind == "need_help":
+        rows = [ListRow(id="pay:wc", title=t("ph_r_pay", lang)), ListRow(id="pay:ot", title=t("ph_r_ot", lang)),
+                ListRow(id="task:contract", title=t("ph_r_contract", lang)), ListRow(id="task:form:passport", title=t("ph_r_passport", lang)),
+                ListRow(id="task:form:resign", title=t("ph_r_leave", lang)), ListRow(id="pay:complaint", title=t("ph_r_complaint", lang)),
+                ListRow(id="menu:help", title=t("ph_r_danger", lang))]
+        return [Outgoing(text=t("ph_need_help", lang), menu=ListMenu(button=t("btn_choose", lang), rows=rows))]
+    buttons = {
+        "leave_job": [Button(id="task:form:resign", title=t("ph_b_resign", lang)), Button(id="pay:gratuity", title=t("ph_b_gratuity", lang)),
+                      Button(id="pay:wc", title=t("ph_b_owed", lang))],
+        "sent_home": [Button(id="pay:wc", title=t("ph_b_owed", lang)), Button(id="pay:gratuity", title=t("ph_b_gratuity", lang)),
+                      Button(id="pay:complaint", title=t("ph_b_complaint", lang))],
+        "sign_paper": [Button(id="task:contract", title=t("ph_b_compare", lang)), Button(id="case:legal", title=t("ph_b_legal", lang)),
+                       Button(id="menu:main", title=t("btn_menu", lang))],
+    }[kind]
+    return [Outgoing(text=t(f"ph_{kind}", lang), buttons=buttons)]

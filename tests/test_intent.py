@@ -45,7 +45,7 @@ async def test_rules_still_win_and_ai_is_not_called(chat: Chat):
 async def test_none_falls_back_to_the_menu(chat: Chat):
     await onboard(chat)
     brain(chat, "none")
-    r = await chat.say("can you help me with the thing from before")
+    r = await chat.say("the blue one from before")
     assert "didn't understand" in r[0].text
 
 
@@ -73,7 +73,8 @@ def test_no_dangerous_actions_are_reachable():
     assert {i.route for i in it.INTENTS.values()} <= {"job_safety", "stay_legal", "departure", "arrival", "pay",
                                                       "social", "money", "help", "tasks", "cases", "life", "growth",
                                                       "housing", "health", "career", "services", "renewals", "menu"}
-    assert {i.command for i in it.INTENTS.values() if i.route == "menu"} == {"profile", "off_topic"}  # both read-only replies
+    assert {i.command for i in it.INTENTS.values() if i.route == "menu"} == {"profile", "off_topic", "leave_job", "sent_home", "sign_paper", "threatened",
+                                                                         "privacy_general", "need_help"}  # read-only replies
 
 
 # ------------------------------------------------------------------ attacks & safety

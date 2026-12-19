@@ -93,6 +93,18 @@ INTENTS: dict[str, Intent] = {
                       "an agent, agency or employer is asking the worker to pay money for a visa, work permit, job or placement"),
     "job_switch": Intent("tasks", "job_switch", "being given a different job",
                          "hired or promised one job (e.g. driver) but made to do a different one (e.g. cleaning)"),
+    "leave_job": Intent("menu", "leave_job", "leaving your job",
+                        "wants to leave, quit or resign from the job or company, tired of the job or employer"),
+    "sent_home": Intent("menu", "sent_home", "being sent away from your job",
+                        "fired, terminated, told to go home or not come back, contract ended by the employer"),
+    "sign_paper": Intent("menu", "sign_paper", "being asked to sign a paper",
+                         "employer asking or pressuring the worker to sign a paper, form or contract they don't understand"),
+    "threatened": Intent("menu", "threatened", "threats from your employer",
+                         "employer threatens to cancel the visa, deport, report absconding or call police, e.g. if the worker complains"),
+    "privacy_question": Intent("menu", "privacy_general", "your privacy",
+                               "can I use Rafiq without my name or anonymously, will my employer know, is my chat private, who sees my data"),
+    "need_help": Intent("menu", "need_help", "",
+                        "asks for help or says they are suffering, cheated or don't know what to do, without saying what the problem is"),
     "off_topic": Intent("menu", "off_topic", "",
                         "a clear question about something Rafiq doesn't cover: weather, sports, news, politics, "
                         "recipes, entertainment, homework, general trivia, tech help"),
@@ -227,9 +239,12 @@ async def understand(text: str, *, user: Any, cfg: dict[str, Any], settings: Any
         if count == 1:
             await kv.expire(key, 90_000)
         if count > settings.intent_ai_per_day:
+            log.info("Intent AI daily limit reached for one user (%s)", settings.intent_ai_per_day)
             return None
     from app.memory import convo
 
     context = convo.as_context(await convo.recent(kv, user.id)) if kv is not None else ""
     label = await classify(text, model, timeout=float(settings.intent_timeout_seconds), context=context)
+    if label == "none":
+        log.info("Intent AI found no matching topic")
     return INTENTS.get(label)
