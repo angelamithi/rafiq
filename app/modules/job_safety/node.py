@@ -14,7 +14,7 @@ from typing import Any
 from langchain_core.runnables import RunnableConfig
 
 from app.agent.state import AgentState, ctx
-from app.channels.base import Outgoing
+from app.channels.base import Button, Outgoing
 from app.i18n import t
 from app.media.flow import read_media_from_message
 from app.modules.job_safety import report
@@ -162,6 +162,13 @@ async def job_safety(state: AgentState, config: RunnableConfig) -> dict[str, Any
     if bid in ("menu:job", "job:check") or cmd == "job":
         user.step = AWAITING
         return _out(state, report.intro_message(lang))
+
+    if cmd == "job_fee":
+        user.step = "ready"
+        return _out(state, Outgoing(text=t("job_fee", lang), buttons=[
+            Button(id="job:agency", title=t("btn_check_agency", lang)),
+            Button(id="job:check", title=t("btn_check_offer", lang)),
+            Button(id="menu:main", title=t("btn_menu", lang))]), events=_events(state, ("fee_warning", "")))
 
     if cmd == "offer_vague":
         user.step = AWAITING

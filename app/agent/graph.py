@@ -189,7 +189,7 @@ _LOOKUP = {phrase: cmd for cmd, phrases in COMMANDS.items() for phrase in phrase
 for _key, _phrases in ARRIVAL_TOPICS.items():
     for _p in _phrases:
         _LOOKUP.setdefault(_p, f"arrive_topic:{_key}")
-PRIVACY_COMMANDS = {"privacy", "export", "delete", "forget_chat"}
+PRIVACY_COMMANDS = {"privacy", "privacy_safe", "export", "delete", "forget_chat"}
 ALWAYS_AVAILABLE = {"help"} | PRIVACY_COMMANDS  # work even in the middle of setup
 LEGAL_COMMANDS = {"legal", "visa", "medicine_prompt", "work", "post", "rules"}
 PLAN_COMMANDS = {"plan", "plan_date"}
@@ -208,7 +208,7 @@ PREFIX_ROUTES = {"rnw": "renewals", "grow": "growth", "home": "housing", "health
 TASK_COMMANDS = {"tasks", "pack", "vault", "sos_menu", "sos", "rate", "forms", "contract", "task_status"}
 HELP_COMMANDS = {"help", "embassy", "lost_passport", "report_crime", "police_trouble", "numbers", "unsafe"}
 MONEY_COMMANDS = {"money", "send_money", "compare_costs", "budget", "loans", "money_scams", "rent_account"}
-PAY_COMMANDS = {"pay", "salary_watch", "salary_late", "pay_paid", "pay_part", "pay_unpaid", "complaint", "gratuity",
+PAY_COMMANDS = {"pay", "letter_no_reply", "salary_watch", "salary_late", "pay_paid", "pay_part", "pay_unpaid", "complaint", "gratuity",
                 "work_hours", "salary_gaps", "payslip", "overtime_calc", "employer_letter"}
 
 
@@ -287,10 +287,65 @@ _LEAVE = re.compile(
     r"(?:\s+(?:please|pls|now|instead|thanks|thank you))*$")
 
 
+# "Will my employer know I'm talking to you?", "is this private?", "who can see my messages?"
+_PRIVACY_Q = re.compile(
+    r"\b(will|would|can|could|does|do|might|may|is there)\b.{0,25}"
+    r"\b(employer|boss|sponsor|company|kafeel|agency|agent|manager|supervisor|police|government)\b.{0,30}"
+    r"\b(know|find out|found out|see (?:this|it|that|our|my (?:chat|messages?))|read (?:this|it|our|my)|"
+    r"be told|be informed|get told|notif\w*|aware|track|spy|monitor)\b"
+    r"|\b(is|are)\s+(this chat|this app|rafiq|you|our chat|talking to you|my (?:chat|messages?|data|details))\s+(private|safe|secret|confidential|secure)\b"
+    r"|\bwho\s+(can|will|else)\s+(see|read)\b"
+    r"|\b(get|be)\s+(in\s+)?trouble\s+for\s+(using|talking|messaging|writing)\b", re.I)
+# "I sent my employer a letter 7 days ago and no reply", "boss ignored my letter"
+_NO_REPLY = re.compile(
+    r"\b(letter|message|email|request)\b.{0,60}\b(no (?:reply|response|answer)|not (?:replied|responded|answered|paid)|"
+    r"(?:didn\W?t|did not|hasn\W?t|has not|haven\W?t|never) (?:reply|replied|respond\w*|answer\w*|pay|paid)|ignor\w*)\b"
+    r"|\b(employer|boss|company|sponsor)\b.{0,40}\b(ignor\w*|no (?:reply|response|answer)|not (?:replied|responded|answered))\b.{0,40}\bletter\b", re.I)
+
+
+# "An agent wants AED 3000 for a Dubai work visa": a question about a fee, not an offer to paste.
+_FEE_ASK = re.compile(
+    r"\b(agent|agency|recruit\w*|broker|office|sponsor|employer|company|boss|they|he|she|someone|manpower)\b.{0,40}"
+    r"\b(wants?|wanted|ask\w*|charg\w*|demand\w*|told me to pay|requir\w*|need\w*|says? i (?:must|should|have to) pay)\b"
+    r".{0,40}(\d|\b(money|fee|fees|payment)\b).{0,50}\b(visa|work permit|job|placement|processing|medical|ticket|flight)\b"
+    r"|\b(pay|paying|paid)\b.{0,30}(\d).{0,30}\b(for|to get)\b.{0,20}\b(visa|work permit|job|placement)\b", re.I)
+# "I have worked for 3 years and want to resign, calculate my gratuity"
+_GRATUITY = re.compile(r"\b(gratuity|gratuty|graduity|end[- ]of[- ]service|final settlement|eosb)\b", re.I)
+
+
+# "I came for a driver job, now I'm doing cleaning": a different job from the one she was hired for.
+_JOB_SWITCH = re.compile(
+    r"\b(came|come|hired|recruited|brought|promised|offered|applied|employed|contracted|signed)\b.{0,25}\b(as|for|to be)\b.{1,40}"
+    r"\b(now|but|instead|they|here)\b.{0,30}\b(doing|do|working|work as|making me|made me|forc\w*|told me to|"
+    r"put me|clean\w*|cook\w*|labou?r\w*|housemaid|maid|security|construction)\b"
+    r"|\b(different|another|other|wrong)\s+(job|work|position)\b.{0,40}\b(promised|offered|hired|came for|contract|agreed)\b"
+    r"|\bnot the (?:job|work) (?:i|we) (?:was |were )?(?:promised|offered|hired|came|applied)\b", re.I)
+TOPIC_ROUTE = {"gratuity": "pay", "job_fee": "job_safety", "job_switch": "tasks"}
+
+
+def topic_from_text(text: str) -> str | None:
+    """A clear topic in her own words. Checked before treating a message as 'the offer you asked for'."""
+    s = text or ""
+    if len(s) > 400:
+        return None
+    if _GRATUITY.search(s):
+        return "gratuity"
+    if _FEE_ASK.search(s):
+        return "job_fee"
+    if _JOB_SWITCH.search(s):
+        return "job_switch"
+    return None
+
+
 def detect_command(text: str) -> str | None:
     s = simplify(text)
     if s in _LOOKUP:
         return _LOOKUP[s]
+    raw = text or ""
+    if len(raw) <= 200 and _PRIVACY_Q.search(raw):
+        return "privacy_safe"
+    if len(raw) <= 200 and _NO_REPLY.search(raw):
+        return "letter_no_reply"
     if len(s) <= 50 and _LEAVE.match(s):
         return "menu"
     if len(s) > 80:          # long messages are content, not commands
@@ -406,6 +461,9 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         # An answer to a calculator question. A different request without numbers ("overtime", "menu")
         # leaves the question; numbers are always an answer ("contract 1800" is not the Contract Shield).
         has_num = any(ch.isdigit() for ch in state.get("text", ""))
+        if not has_num and not command and (topic := topic_from_text(state.get("text", ""))):
+            user.step = "ready"
+            return {"command": topic, "route": TOPIC_ROUTE[topic]}
         if command in ("menu", "stop", "start", "greeting", "help", "privacy", "export", "delete") or (command and not has_num):
             user.step = "ready"
         else:
@@ -450,6 +508,10 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
 
     # Modules 2-5: waiting for a job offer / a medicine / a date. Global
     # commands still work; anything else is the thing we're waiting for.
+    if (user.step.startswith("job:") and msg.kind == "text" and not command
+            and not looks_like_offer(state.get("text", "")) and (topic := topic_from_text(state.get("text", "")))):
+        user.step = "ready"
+        return {"command": topic, "route": TOPIC_ROUTE[topic]}
     if user.step.startswith(("job:", "legal:", "plan:", "arrive:", "pay:", "money:")):
         if command in PRIVACY_COMMANDS:
             return {"command": command, "route": "privacy"}
@@ -532,6 +594,8 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return {"command": command, "route": "menu"}
     if msg.kind == "text" and looks_like_offer(state.get("text", "")):
         return {"command": "offer", "route": "job_safety", "auto_offer": True}
+    if msg.kind == "text" and user.consent_status == "granted" and (topic := topic_from_text(state.get("text", ""))):
+        return {"command": topic, "route": TOPIC_ROUTE[topic]}
     if msg.kind == "text" and vague_offer(state.get("text", "")):
         return {"command": "offer_vague", "route": "job_safety"}
     if msg.kind == "text" and (intent := legal_intent(state.get("text", ""))):
@@ -559,6 +623,10 @@ async def route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     return {**decided, "agent": agent, "events": [*events, ("handled_by", agent)]}
 
 
+def _in_calculator(step: str) -> bool:
+    return step.startswith(("pay:await_wc", "pay:ot:", "pay:wc:", "pay:gr:"))
+
+
 async def _decide(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     """Rules first (fast, predictable, safety nets). Only if they don't recognise
     a typed message does the AI pick a topic, from a fixed list (app/agent/intent.py)."""
@@ -571,7 +639,21 @@ async def _decide(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     mid_question = (msg.kind == "text" and user.step != "ready" and user.consent_status == "granted"
                     and user.step not in ("new", "consent") and not user.step.startswith(("summary", "edit"))
                     and decided.get("route") not in ("social", "protection", "help", "privacy", "menu")
-                    and _QUESTION.search(text or "") and not any(ch.isdigit() for ch in text or ""))
+                    and (_QUESTION.search(text or "") or (_in_calculator(user.step) and len((text or "").split()) >= 4))
+                    and not any(ch.isdigit() for ch in text or ""))
+    waiting_offer_other = (msg.kind == "text" and user.step.startswith("job:") and decided.get("command") == "offer"
+                           and user.consent_status == "granted" and not looks_like_offer(text or ""))
+    if waiting_offer_other:
+        from app.agent.intent import understand
+        from app.config import get_settings
+
+        cfg = ctx(config)
+        found = await understand(text, user=user, cfg=cfg, settings=cfg.get("settings") or get_settings())
+        if found is not None and found.route != "job_safety":
+            user.step = "ready"
+            return {"command": found.command, "route": found.route, "inferred_topic": found.topic,
+                    "events": [*state.get("events", []), ("intent_ai", found.command)]}
+        return decided
     if not mid_question and (decided.get("route") != "fallback" or msg.kind != "text" or user.step != "ready"):
         return decided
     from app.agent.intent import understand

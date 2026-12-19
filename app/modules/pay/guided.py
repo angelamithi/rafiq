@@ -210,10 +210,11 @@ def _question(user: Any, flow: str, field: str, lang: str | None, extra: dict) -
     return Outgoing(text=f"{head}\n{body}", buttons=buttons)
 
 
-def start(user: Any, flow: str, lang: str | None, extra: dict | None = None) -> list[Outgoing]:
+def start(user: Any, flow: str, lang: str | None, extra: dict | None = None,
+          known: dict | None = None) -> list[Outgoing]:
     extra = extra or {}
     first = FLOWS[flow][0]
-    _save(user, {"flow": flow, "answers": {}, "extra": extra})
+    _save(user, {"flow": flow, "answers": dict(known or {}), "extra": extra})
     user.step = f"pay:{flow}:{first}"
     q = _question(user, flow, first, lang, extra)
     return [Outgoing(text=t(f"q_{flow}_intro", lang, n=len(FLOWS[flow])) + "\n\n" + q.text, buttons=q.buttons)]
@@ -240,6 +241,8 @@ def answer(user: Any, raw: str, lang: str | None) -> tuple[list[Outgoing], dict 
         repo.update_toolkit(user, basic_salary=int(v))       # reuse next time (overtime, gratuity)
     fields = FLOWS[flow]
     nxt = fields.index(field) + 1
+    while nxt < len(fields) and fields[nxt] in d["answers"]:   # already told us (e.g. "I worked 3 years")
+        nxt += 1
     if nxt < len(fields):
         _save(user, d)
         user.step = f"pay:{flow}:{fields[nxt]}"

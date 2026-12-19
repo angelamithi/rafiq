@@ -223,6 +223,16 @@ async def _process_message(
     async def deliver(out: list[Outgoing]) -> list[Outgoing]:
         for o in out:
             await send(msg.external_id, o)
+            # Chat apps can't show Copy / Open in Word buttons, so a draft also comes as a Word file.
+            if o.draft_title and not o.file and msg.channel in ("whatsapp", "telegram"):
+                from app.channels import docx
+
+                try:
+                    await send(msg.external_id, Outgoing(text=t("draft_file_caption", None),
+                                                         file=docx.build(o.draft_title, o.text),
+                                                         filename=docx.filename(o.draft_title), file_mime=docx.MIME))
+                except Exception:  # noqa: BLE001 - the text draft was already sent
+                    log.warning("Could not send the draft as a Word file")
         return out
 
     # 1. duplicates

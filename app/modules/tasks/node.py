@@ -843,6 +843,14 @@ async def tasks(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if cmd == "contract_help":
         user.step = "ready"
         return await _contract_help(state)
+    if cmd == "job_switch":
+        user.step = "ready"
+        home = t("gap_home_ke", lang) if (user.home_country or "").lower() in ("kenya", "ke") else ""
+        return _out(state, Outgoing(text=t("job_switch", lang, home=home),
+                                    buttons=[_b("task:contract", "btn_gap_compare", lang),
+                                             _b("pay:c:contract", "btn_gap_complaint", lang),
+                                             _b("case:legal", "btn_gap_legal", lang)]),
+                    events=_events(state, ("contract_help", "job_switch")))
 
     if action == "cancel":
         kit = repo.toolkit(user)

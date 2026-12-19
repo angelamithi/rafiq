@@ -506,6 +506,9 @@ async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         return _out(state, late_message(user, lang))
     if action == "how":
         return _out(state, how_message(lang))
+    if cmd == "letter_no_reply":
+        return _out(state, Outgoing(text=t("pay_no_reply", lang)), complaint_menu(lang),
+                    events=_events(state, ("employer_no_reply", "")))
     if action == "complaint" or cmd == "complaint":
         return _out(state, complaint_menu(lang))
     if action.startswith("c:") and action[2:] in PROBLEMS:
@@ -549,6 +552,13 @@ async def pay(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
         if is_domestic(user):
             return _out(state, Outgoing(text=t("pay_gratuity_domestic", lang), buttons=_back(lang)))
         authorize(NODE, "update_own_pay")
+        said = state.get("text", "") if state["incoming"].kind == "text" else ""
+        years = guided.parse_years(said) if guided._YEARS.search(said or "") else None
+        if years:
+            msgs = guided.start(user, "gr", lang, known={"years": years})
+            msgs[0] = Outgoing(text=t("pay_gr_years_noted", lang, years=f"{years:g}") + "\n\n" + msgs[0].text,
+                               buttons=msgs[0].buttons)
+            return _out(state, *msgs)
         return _out(state, *guided.start(user, "gr", lang))
     if action == "proof":
         return _out(state, proof_message(lang))

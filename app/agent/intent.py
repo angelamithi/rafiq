@@ -87,6 +87,8 @@ INTENTS: dict[str, Intent] = {
                       "renting a room, bed space, landlord, deposit, Ejari"),
     # Pay & rights
     "salary_late": Intent("pay", "salary_late", "late salary", "salary not paid, delayed or only partly paid"),
+    "letter_no_reply": Intent("pay", "letter_no_reply", "what to do when your employer doesn't reply",
+                              "already sent the employer a letter or message and got no reply, still not paid, what next"),
     "complaint": Intent("pay", "complaint", "making a complaint",
                         "complaining to MOHRE about an employer"),
     "hours_leave": Intent("pay", "work_hours", "hours, leave & days off",

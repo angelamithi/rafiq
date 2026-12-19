@@ -19,7 +19,9 @@ Rafiq is an AI employment protection agent for migrant workers in the UAE. It ch
 
 ## 2. How people reach it (triggers) — *Demonstrated*
 
-- **WhatsApp** (+254 708 110367) and **Telegram**: a message, voice note, photo, PDF or location starts it.
+- **WhatsApp:** https://wa.me/254708110367?text=hi (+254 708 110367)
+- **Telegram:** https://t.me/RafiqAfrivanceBot
+- On either, a message, voice note, photo, PDF or location starts it.
 - **Web demo**: rafiq.afrivance.ai/demo (password), the same agent and safety checks.
 - **Rafiq starts a message itself only** for reminders the worker switched on (visa/ID expiry, the 7-day letter follow-up, salary-day check-in, weekly brief). Every one can be turned off.
 
@@ -108,7 +110,7 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 ## 12. Testing: what broke and how we fixed it — *Demonstrated*
 
 **Evals:** 88 labelled conversations (complete, missing, unexpected, out-of-context, safety), each run 3 times. A case passes only if it passed all 3 times. Result: 88/88, the same every time. Judges can run them from the Impact tab.
-**Tests:** 767 automated tests, run after every change.
+**Tests:** 812 automated tests, run after every change.
 
 | What broke | Fix |
 |---|---|
@@ -141,9 +143,20 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 - **No real-user evidence yet** (see section 16): tests and personas were written by the team.
 - Needs a phone with WhatsApp, Telegram or a browser, and data.
 
-## 15. Testers and feedback — *Explained (team testing + simulated personas); real users: not yet (see section 16)*
+## 15. Testers and feedback — *Explained (team testing + simulated personas); real users: 4 so far (19 Dec 2026)*
 
-**No outside testers yet.** Two kinds of testing so far, both labelled for what they are.
+**Real users so far: 4** (19 Dec 2026, on WhatsApp). What we changed because of them:
+
+| What a real tester found | What we changed |
+| --- | --- |
+| The overtime complaint draft arrived as a long WhatsApp message she had to copy and paste; the web demo has Copy and Open in Word buttons, WhatsApp can't | Every draft on WhatsApp and Telegram now also arrives as a Word file she can open, fill in (blanks highlighted in yellow) and share |
+| Tester 2 asked "Will my employer know I'm talking to you?" and Rafiq replied "Sorry, I didn't understand". A worker who doesn't trust the tool won't use it | Questions about who can see the chat (employer, agent, company, police) now get a straight answer: Rafiq never contacts the employer, the chat is kept 24 hours, it can be deleted; and, honestly, that a MOHRE complaint *is* shared with the employer. Kept as a test |
+| Tester 2 wrote "I sent my employer a letter 7 days ago and no reply" and got the general complaint menu with no sign Rafiq understood | Rafiq now says writing first was the right step and that the next step is a free MOHRE complaint, then offers the complaint drafts. Kept as a test |
+| Tester 3 asked "An agent wants AED 3000 for a Dubai work visa" and Rafiq asked for the whole offer instead of answering. Their next message, a gratuity question, was then checked *as if it were the job offer* ("No salary stated") | Rafiq now answers fee questions directly: don't pay; in the UAE the employer pays visa and recruitment costs (Labour Law, Article 6(4)); this is a common visit-visa scam. While it waits for an offer, a message on another clear topic goes to that topic instead of being checked as an offer. "I worked 3 years… calculate my gratuity" now keeps the 3 years and asks only for the basic salary. Kept as tests |
+| Tester 4, in the middle of the gratuity questions, wrote "I came for driver job now am doing cleaning" and got "Please type the years" | A message in words during a calculator question is no longer forced to be the answer. A different job from the one she was hired for is recognised as contract substitution: check the job title in the MOHRE app, keep proof, don't sign a changed contract, file a written MOHRE complaint (with a draft button). Other topics mid-question go to the AI topic picker. Kept as tests |
+| **Pattern across testers 2-4:** Rafiq stayed stuck on the last step (waiting for an offer, a number) instead of answering the new question | Fixed in the routing, not one phrase at a time: while Rafiq waits for an offer or a calculator number, a message on another topic now goes to that topic (by rule for the common ones, by the AI topic picker for the rest). Other waiting steps (medicine, travel date) still need the same change |
+
+Before that, two kinds of testing, both labelled for what they are.
 
 **Team testing:** the team used Rafiq as a worker would, on WhatsApp, Telegram and the web demo (184 messages in the last 30 days). What it changed:
 
@@ -166,11 +179,11 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 | Joseph, job seeker, Kenya | A fake hotel offer: visa fee by M-Pesa, visit visa | ✅ High risk, 3 reasons | — | ✅ |
 | Fatima, retail, India | "my offer letter said 7000 aed but the contract … says 4000" | ✅ Contract switch, AED 3,000 gap | — | ✅ |
 
-**Next:** first 10 real users through the team's contacts in Dubai and Abu Dhabi. After the wage check and offer check, each is asked: did you understand the result, was anything confusing, would you use it again?
+**Now:** more real workers are testing Rafiq on WhatsApp, reached through friends and their contacts in the UAE. After using it, each is asked: did you understand the result, was anything confusing, would you use it again? Their answers and what we change are added to the table above as they come in.
 
 ## 16. Evidence: what we can claim, and its limits — *Demonstrated (tests); real users: planned*
 
-**Where our evidence sits on the ladder:** interviews ❌ (no structured interviews yet) · our own demos ✅ (184 messages of team use) · tests we wrote ✅ (88 conversations × 3 runs, 5 rule personas, 6 AI-played personas, load tests) · **real users doing real work ❌ (pilot planned)**. Only the last step can show that Rafiq *helps*; everything below shows it *works* on the cases we thought of.
+**Where our evidence sits on the ladder:** interviews ❌ (no structured interviews yet) · our own demos ✅ (184 messages of team use) · tests we wrote ✅ (88 conversations × 3 runs, 5 rule personas, 6 AI-played personas, load tests) · **real users doing real work: testing under way (4 testers' findings recorded so far)**. Only the last step can show that Rafiq *helps*; everything below shows it *works* on the cases we thought of.
 
 **Success metric, fixed before the pilot:** the share of workers who reach a result (a calculated figure, a contract or offer check, a ready-to-send draft, an evidence pack or a safety answer), and the median minutes from a new worker's first message to her first result. Counted automatically from event names in the audit log (no message text); only workers who still exist are counted, so test users drop out. Left out: menu browsing and general questions. Live on /ops and the Impact tab.
 
@@ -208,6 +221,7 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 ## 17. Links
 
 - Demo: https://rafiq.afrivance.ai/demo (password given to judges)
-- WhatsApp: +254 708 110367 · Telegram: https://t.me/RafiqAfrivanceBot
+- WhatsApp: https://wa.me/254708110367?text=hi (+254 708 110367)
+- Telegram: https://t.me/RafiqAfrivanceBot
 - Privacy: https://rafiq.afrivance.ai/privacy
 - Video: *add link* · Pitch deck: *add link*

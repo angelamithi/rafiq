@@ -47,6 +47,18 @@ STRINGS: dict[str, dict[str, str]] = {
     "gap_file": {"en": (
         "*Next step:* file a *written complaint* with MOHRE (app, website or a Tawseel centre) and *attach both the offer "
         "and the contract*. I can draft the complaint text for you, with these numbers. For free advice first, call *80084*.")},
+    "job_switch": {"en": (
+        "🔍 Being hired for one job and then made to do a different one is a form of *contract substitution*. "
+        "Your job title is written in your MOHRE job offer, your contract and your work permit. Your employer shouldn't "
+        "move you to a very different job without your agreement.\n\n"
+        "*What to do*\n"
+        "1. *Check your job title* in the MOHRE app (your work permit and contract). Does it say driver or cleaner?\n"
+        "2. *Keep proof*: the offer or messages that promised the driver job, and anything showing what you do now.\n"
+        "3. *Don't sign* a new contract with a different job or lower pay under pressure.\n"
+        "4. *File a written complaint* with MOHRE (app, website or a Tawseel centre). Choose \"contract different from the job offer\" "
+        "and attach your proof. For free advice first, call *80084*.\n\n"
+        "If your salary is also lower than promised, tell me both amounts (for example *offer 3000, now 1500*) and I'll work out what you're owed.\n\n"
+        "This is guidance, not legal advice.")},
     "gap_what_is": {"en": (
         "🔍 *Contract substitution* is when you're promised one job or salary (in the offer you signed), then asked to "
         "sign a contract with worse terms. In the UAE the contract must match the job offer you signed, so this is not allowed.")},

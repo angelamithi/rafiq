@@ -358,6 +358,8 @@ async def privacy(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
             msgs.append(rp)
         return _out(state, *msgs, events=_event(state, "data_exported"))
 
+    if cmd == "privacy_safe":
+        return _out(state, ui.text("privacy_safe", lang), ui.privacy_menu(lang), events=_event(state, "privacy_question"))
     msgs = [ui.privacy_menu(lang)]
     return _out(state, *msgs)
 
