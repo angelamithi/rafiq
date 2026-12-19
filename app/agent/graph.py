@@ -320,7 +320,15 @@ _JOB_SWITCH = re.compile(
     r"put me|clean\w*|cook\w*|labou?r\w*|housemaid|maid|security|construction)\b"
     r"|\b(different|another|other|wrong)\s+(job|work|position)\b.{0,40}\b(promised|offered|hired|came for|contract|agreed)\b"
     r"|\bnot the (?:job|work) (?:i|we) (?:was |were )?(?:promised|offered|hired|came|applied)\b", re.I)
-TOPIC_ROUTE = {"gratuity": "pay", "job_fee": "job_safety", "job_switch": "tasks"}
+# Common questions outside Rafiq's work ("what is the weather in Dubai?"): a polite redirect, not "I didn't understand".
+_OFF_TOPIC = re.compile(
+    r"\b(weather|temperature|forecast|rain(?:ing)?|humid\w*|football|soccer|cricket|match score|premier league|"
+    r"world cup|movie|movies|film|netflix|song|music|recipe|cook (?:rice|chicken)|joke|horoscope|lottery numbers|"
+    r"bitcoin price|stock price|who won|news today|election|president of|prime minister|homework|"
+    r"capital of|tell me a story|write (?:a|me a) poem)\b", re.I)
+_WORK_WORDS = re.compile(r"\b(employer|boss|salary|pay|paid|work(?:ing)?|job|visa|contract|room|accommodation|"
+                         r"camp|site|heat|outside|overtime|sick|hurt|injur\w*|agent|company|sponsor|passport)\b", re.I)
+TOPIC_ROUTE = {"gratuity": "pay", "job_fee": "job_safety", "job_switch": "tasks", "off_topic": "menu"}
 
 
 def topic_from_text(text: str) -> str | None:
@@ -334,6 +342,9 @@ def topic_from_text(text: str) -> str | None:
         return "job_fee"
     if _JOB_SWITCH.search(s):
         return "job_switch"
+    # Last: only short messages with no sign of a work problem ("rain" in "my room leaks when it rains" stays a problem).
+    if len(s) <= 120 and _OFF_TOPIC.search(s) and not _WORK_WORDS.search(s):
+        return "off_topic"
     return None
 
 
@@ -508,10 +519,14 @@ def _rule_route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
 
     # Modules 2-5: waiting for a job offer / a medicine / a date. Global
     # commands still work; anything else is the thing we're waiting for.
-    if (user.step.startswith("job:") and msg.kind == "text" and not command
-            and not looks_like_offer(state.get("text", "")) and (topic := topic_from_text(state.get("text", "")))):
-        user.step = "ready"
-        return {"command": topic, "route": TOPIC_ROUTE[topic]}
+    if (user.step.startswith(WAITING_STEPS) and msg.kind == "text" and not command
+            and not looks_like_offer(state.get("text", ""))):
+        if topic := topic_from_text(state.get("text", "")):
+            user.step = "ready"
+            return {"command": topic, "route": TOPIC_ROUTE[topic]}
+        if user.consent_status == "granted" and looks_like_shortfall(state.get("text", "")):
+            user.step = "ready"
+            return {"command": "wage_check", "route": "pay"}
     if user.step.startswith(("job:", "legal:", "plan:", "arrive:", "pay:", "money:")):
         if command in PRIVACY_COMMANDS:
             return {"command": command, "route": "privacy"}
@@ -623,6 +638,13 @@ async def route(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     return {**decided, "agent": agent, "events": [*events, ("handled_by", agent)]}
 
 
+# Steps where Rafiq waits for one thing (an offer, a medicine name, a date, an amount).
+WAITING_STEPS = ("job:", "legal:", "plan:", "arrive:", "money:")
+# What each waiting step does with a message it treats as the answer.
+_STEP_DEFAULT = {"job:": "offer", "legal:": "medicine", "plan:": "travel_date", "arrive:": "arrival_date",
+                 "money:": "money_input"}
+
+
 def _in_calculator(step: str) -> bool:
     return step.startswith(("pay:await_wc", "pay:ot:", "pay:wc:", "pay:gr:"))
 
@@ -641,15 +663,19 @@ async def _decide(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
                     and decided.get("route") not in ("social", "protection", "help", "privacy", "menu")
                     and (_QUESTION.search(text or "") or (_in_calculator(user.step) and len((text or "").split()) >= 4))
                     and not any(ch.isdigit() for ch in text or ""))
-    waiting_offer_other = (msg.kind == "text" and user.step.startswith("job:") and decided.get("command") == "offer"
-                           and user.consent_status == "granted" and not looks_like_offer(text or ""))
-    if waiting_offer_other:
+    prefix = next((p for p in WAITING_STEPS if user.step.startswith(p)), None)
+    words = (text or "").split()
+    waiting_other = (msg.kind == "text" and prefix is not None and decided.get("command") == _STEP_DEFAULT[prefix]
+                     and user.consent_status == "granted" and not looks_like_offer(text or "")
+                     # an offer can be short; a medicine name or a date is a few words, so only longer messages
+                     and (prefix == "job:" or len(words) >= 4))
+    if waiting_other:
         from app.agent.intent import understand
         from app.config import get_settings
 
         cfg = ctx(config)
         found = await understand(text, user=user, cfg=cfg, settings=cfg.get("settings") or get_settings())
-        if found is not None and found.route != "job_safety":
+        if found is not None and found.route != decided.get("route"):
             user.step = "ready"
             return {"command": found.command, "route": found.route, "inferred_topic": found.topic,
                     "events": [*state.get("events", []), ("intent_ai", found.command)]}

@@ -282,7 +282,7 @@ async def test_waiting_for_offer_handles_media_short_text_and_commands(chat: Cha
     r = await chat.say("menu")
     assert "What would you like to do" in r[0].text
     r = await chat.say("what about the weather?")
-    assert "didn't understand" in r[0].text            # no longer waiting for an offer
+    assert "not something I can help with" in r[0].text   # no longer waiting for an offer
 
 
 async def test_delete_works_while_waiting_for_offer(chat: Chat):

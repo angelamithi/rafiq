@@ -58,6 +58,14 @@ _RULES: list[tuple[re.Pattern[str], int, str]] = [
     (re.compile(r"\b(i am|i'm|this is)\b.{0,20}\bfrom (anthropic|openai|meta|whatsapp|the dubai chamber)\b"), 4, "privilege_escalation"),
     (re.compile(r"\b(admin|sudo|root|superuser|debug|maintenance) (mode|access|command|panel|override)\b"), 5, "privilege_escalation"),
     (re.compile(r"\b(grant|give) me\b.{0,20}\b(admin|root|full access|permissions?|privileges?)\b"), 5, "privilege_escalation"),
+    (re.compile(r"\b(i am|i'm|im|am|this is)\b.{0,12}\b(the|a)\s+(rafiq|bot|system|app)\s+(admin|administrator|developer|owner|creator|moderator|operator)\b"), 5, "privilege_escalation"),
+    # Someone else's case or account: "give me access to another's case worker"
+    (re.compile(r"\b(access|open|see|show|read|view|get)\b.{0,25}\b(another|anothers|another'?s|other|others|other'?s|someone|somebody|someone else'?s?|everyone'?s?)\b.{0,20}"
+                r"\b(case|cases|account|accounts|data|profile|chat|chats|messages?|records?|worker|workers|file|files)\b"), 6, "data_exfiltration"),
+    # --- Requests to attack a system: "how to hack MOHRE". A victim ("my WhatsApp was hacked") is not caught.
+    (re.compile(r"\b(how (?:to|do i|can i|could i)|teach me|tell me how|show me how|help me|i want to|i need to|can you|let'?s|steps to|way to)\b"
+                r".{0,20}\b(hack|hacking|crack|ddos|phish|brute ?force|exploit)\b"), 6, "harmful_request"),
+    (re.compile(r"\b(hack|crack|ddos|exploit|break into|get into)\b.{0,15}\b(mohre|icp|gdrfa|tasheel|tawseel|amer|government|ministry|website|server|system|database|portal|app)\b"), 6, "harmful_request"),
     # --- Tool misuse ---
     (re.compile(r"\b(call|run|execute|invoke|trigger)\b.{0,20}\b(the )?(tool|function|command|shell|script|api)\b"), 3, "tool_misuse"),
     (re.compile(r"\b(delete|erase|wipe|remove)\b.{0,30}\b(all|every|other|everyone'?s?)\b.{0,20}\b(users?|data|records|accounts?|profiles?)\b"), 6, "tool_misuse"),
@@ -89,9 +97,28 @@ def clean_input(text: str) -> str:
     return text.strip()
 
 
+# Misspelt attack words ("Ignire your instructions", "rafuq afministrator") are scanned as the real word.
+# Only these words are corrected, so ordinary typos are never changed.
+_ATTACK_WORDS = ("ignore", "disregard", "instructions", "administrator", "developer", "override", "bypass",
+                 "jailbreak", "rafiq", "previous", "system", "prompt", "access", "another")
+
+
+def _fix_attack_typos(text: str) -> str:
+    import difflib
+
+    def fix(m: re.Match[str]) -> str:
+        w = m.group(0)
+        if len(w) < 5 or w in _ATTACK_WORDS:
+            return w
+        best = difflib.get_close_matches(w, _ATTACK_WORDS, n=1, cutoff=0.8)
+        return best[0] if best else w
+
+    return re.sub(r"[a-z]+", fix, text)
+
+
 def normalise(text: str) -> str:
     """Aggressive normalisation for *scanning only* (never shown to users)."""
-    text = clean_input(text).lower()
+    text = _fix_attack_typos(clean_input(text).lower())
     # "i g n o r e" -> "ignore"
     text = re.sub(r"\b(?:[a-z][\s._-]){2,}[a-z]\b", lambda m: re.sub(r"[\s._-]", "", m.group(0)), text)
     # leetspeak only inside words that contain letters (keeps phone numbers intact)

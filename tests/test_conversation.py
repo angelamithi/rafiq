@@ -179,8 +179,10 @@ async def test_menu_command_cancels_an_unfinished_edit(chat: Chat):
 
 async def test_unknown_text_falls_back_to_menu(chat: Chat):
     await onboard(chat)
-    r = await chat.say("what's the weather like?")
+    r = await chat.say("blorp zzz qwerty")
     assert "didn't understand" in r[0].text and "menu:help" in chat.ids_of(r)
+    r = await chat.say("what's the weather like?")           # outside Rafiq's work: a polite redirect
+    assert "not something I can help with" in r[0].text and "menu:help" in chat.ids_of(r)
 
 
 async def test_greeting_welcomes_back_by_name(chat: Chat):

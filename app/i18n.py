@@ -160,6 +160,7 @@ S: dict[str, dict[str, str]] = {
     "delete_expired": {"en": "That confirmation has expired. Type *delete* if you still want to delete your data."},
     # ------------------------------------------------------------------ fallbacks & safety
     "media_not_yet": {"en": "Thanks! I can't use photos or videos here. Please type your answer, or send a voice note 🙏"},
+    "off_topic": {"en": "That's not something I can help with, sorry 🙂 I'm Rafiq, and I focus on helping workers in the UAE with:\n\n• 💰 Salary, overtime and end-of-service pay\n• 📄 Job offers, agencies and contracts\n• 🛂 Visa, passport and documents\n• 📝 Letters and complaints to MOHRE\n• 🆘 Getting help if you're in trouble\n\nIs anything going on with your work or pay? Tell me in your own words, or open the menu."},
     "didnt_understand": {"en": "Sorry, I didn't understand that. I'm still learning! 🙂 Here's what I can help with right now:"},
     "use_buttons": {"en": "Please tap one of the options below 👇"},
     "blocked": {"en": "I can't help with that request. I'm here to help you work and live safely in the UAE. Type *menu* to see what I can do."},

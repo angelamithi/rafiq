@@ -287,6 +287,8 @@ async def menu(state: AgentState, config: RunnableConfig) -> dict[str, Any]:
     if onboarding_active:  # finish setting up first; keep the user on track
         return _out(state, ui.text("use_buttons", lang), reprompt(user, config))  # type: ignore[arg-type]
 
+    if action == "off_topic":
+        return _out(state, ui.text("off_topic", lang), ui.main_menu(lang), events=_event(state, "off_topic"))
     if action == "privacy":
         return _out(state, ui.privacy_menu(lang))
     if action == "profile":
