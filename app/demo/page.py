@@ -150,6 +150,10 @@ table.loaded{width:100%;border-collapse:collapse;margin-top:12px;font-size:14px}
  <h3 style="margin:22px 0 6px">Cost per successful task, everything included</h3>
  <p class="sub" style="margin:0 0 12px">Every cost in the last 30 days, failed runs included, divided by the tasks that worked. Fixed costs are labelled estimates until replaced with bills.</p>
  <div class="grid" id="loaded"></div><table class="loaded" id="loadedLines"></table></div>
+ <div class="costbox" id="pilotBox" hidden><h3>Pilot success metric</h3><p class="sub" style="margin:0 0 12px">Decided before the pilot: the share of workers who reach a result (a figure, a document check, a ready draft, an evidence pack or a safety answer). Last 30 days, real workers only; test users are excluded.</p>
+ <div class="grid" id="pilot"></div><div class="evalmeta" id="pilotNote"></div></div>
+ <div class="costbox" id="simBox" hidden><h3>Simulated workers (AI playing users)</h3><p class="sub" style="margin:0 0 12px">AI personas with different languages, jobs and problems chatted with Rafiq from "hi" onwards, the way a worker would. Labelled simulated: they are not real people.</p>
+ <table class="loaded" id="sim"></table><div class="evalmeta" id="simNote"></div></div>
  <div class="costbox" id="scaleBox" hidden><h3>Many people at once</h3><p class="sub" style="margin:0 0 12px">Latest load test: synthetic people signing up and using Rafiq at the same moment, through the same queue, workers and database as WhatsApp.</p>
  <div class="grid" id="scale"></div><div class="evalmeta" id="scaleNote"></div></div>
  <div class="evalbox"><div class="evalhead"><h3>Evaluation</h3><span class="evalscore" id="evalScore"></span>
@@ -222,7 +226,7 @@ async function impact(){const r=await fetch("/demo/api/impact",{credentials:"sam
  const j=await r.json(),a=j.all_time;let h=`<div class="stat"><b>${a.workers}</b><span>Workers using Rafiq</span></div><div class="stat"><b>${a.demo_sessions}</b><span>Demo sessions</span></div>`;
  a.metrics.forEach(m=>h+=`<div class="stat"><b>${m.value}</b><span>${esc(m.label)}</span></div>`);$("stats").innerHTML=h;
  const max=Math.max(1,...Object.values(a.agents));$("agents").innerHTML=Object.entries(a.agents).map(([k,v])=>`<div class="bar"><span>${esc(AGENTS[k]||k)}</span><div><i style="width:${Math.round(100*v/max)}%"></i></div><b>${v}</b></div>`).join("")||"<p class='sub'>No messages yet.</p>";
- showEval(j.eval);showCosts(j.costs);showLoaded(j.costs&&j.costs.loaded);showScale(j.scale)}
+ showEval(j.eval);showCosts(j.costs);showLoaded(j.costs&&j.costs.loaded);showScale(j.scale);showPilot(j.pilot);showSim(j.sim)}
 function usd(v){if(!v)return"$0";if(v<0.0001)return"$"+Number(v.toPrecision(2)).toFixed(6).replace(/0+$/,"");return v<0.01?"$"+v.toFixed(4):"$"+v.toFixed(2)}
 function showCosts(c){if(!c){$("costs").innerHTML="";return}
  const share=c.tasks?Math.round(100*c.rules_only_tasks/c.tasks):0;
@@ -237,6 +241,15 @@ function showLoaded(L){if(!L){$("loaded").innerHTML="";$("loadedLines").innerHTM
   .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
  $("loadedLines").innerHTML="<tr><th>Cost line (30 days)</th><th>USD</th><th></th></tr>"+L.lines.map(x=>`<tr><td>${x.name}</td><td>$${x.usd.toFixed(x.usd<1?4:2)}</td><td>${x.basis}</td></tr>`).join("")
   +`<tr><td><b>Total</b></td><td><b>$${L.total_usd.toFixed(2)}</b></td><td></td></tr>`}
+function showPilot(p){if(!p||!p.active_workers){$("pilotBox").hidden=true;return}$("pilotBox").hidden=false;
+ $("pilot").innerHTML=[[p.workers_with_result+" of "+p.active_workers,"Workers who reached a result"],
+  [p.share==null?"–":Math.round(100*p.share)+"%","Success rate"],[p.results,"Results in total"],
+  [p.median_minutes_to_first_result==null?"–":p.median_minutes_to_first_result+" min","New worker: first message to first result (median)"]]
+  .map(([v,l])=>`<div class="stat"><b>${v}</b><span>${l}</span></div>`).join("");
+ $("pilotNote").textContent=Object.entries(p.by_kind||{}).map(([k,v])=>k+": "+v).join(" · ")}
+function showSim(x){if(!x||!x.rows){$("simBox").hidden=true;return}$("simBox").hidden=false;
+ $("sim").innerHTML="<tr><th>Persona (simulated)</th><th>Result reached</th><th>Turns</th></tr>"+x.rows.map(r=>`<tr><td>${r.persona}</td><td>${r.reached?"✅ "+(r.outcomes||[]).join(", "):"❌ not yet"}</td><td>${r.turns}</td></tr>`).join("");
+ $("simNote").textContent=`${x.reached} of ${x.personas} simulated workers reached a result; median ${x.median_turns} turns; "didn't understand" replies: ${x.stuck_replies}. Ran ${ago(x.ran_at)}.`}
 function showScale(x){if(!x){$("scaleBox").hidden=true;return}$("scaleBox").hidden=false;
  $("scale").innerHTML=[[x.users.toLocaleString(),"People at once"],[x.messages.toLocaleString(),"Messages handled"],
   [x.msgs_per_s+"/s","Throughput"],[x.median_s+" s","Median reply time"],[x.p95_s+" s","95% of replies within"],

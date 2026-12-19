@@ -309,6 +309,11 @@ rafiq_sos_alert:   SOS from {{1}} via Rafiq. They say they need help and may be 
 
 Set `WHATSAPP_VAULT_TEMPLATE`, `WHATSAPP_RATE_TEMPLATE` and `WHATSAPP_SOS_TEMPLATE` to the approved names.
 
+## Pilot success metric and simulated workers
+
+- **Success metric** (decided before the pilot, `app/ops/pilot.py`): the share of workers who reach a result (a figure, a contract or offer check, a ready draft, an evidence pack or a safety answer) and the median minutes from a new worker's first message to her first result. Counted from event names in the audit log only; deleted and test users drop out. Shown on /ops and the Impact tab.
+- **Simulated workers** (`scripts/simulate_users.py`): an AI plays 6 personas (India, Philippines, Kenya, Pakistan, Ghana, Nepal; Hinglish, Roman Urdu, Swahili mix, typos), each in its own conversation from "hi", through the real queue and workers. Counts the same success metric and shows the result, labelled simulated, on the Impact tab. Run on the server: `docker compose exec web python scripts/simulate_users.py --show`.
+
 ## Many users at once (scale)
 
 - **Queue + workers.** Webhooks only put messages on a Redis queue and return. Workers handle up to `WORKER_MAX_JOBS` (20) messages each at the same time. More capacity: `docker compose up -d --scale worker=3`, no code changes. The web app keeps no state, so it can be scaled the same way.

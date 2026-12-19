@@ -21,7 +21,7 @@ Limits: the cases were written by the Rafiq team, so a high score shows the agen
 | protection | 10 | 10 |
 | wellbeing | 5 | 5 |
 
-Average time per case: 27 ms (excluding network to WhatsApp).
+Average time per case: 18 ms (excluding network to WhatsApp).
 Consistency: every case was run 3 times. 88 of 88 cases gave the same result every time; a case only counts as passed if it passed in all runs.
 AI cost in this mode: USD 0. Rules handle every case here; the AI only reads photos, voice notes and messages the rules don't recognise.
 

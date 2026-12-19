@@ -129,6 +129,10 @@ th,td{{text-align:left;padding:8px 10px;border-bottom:1px solid #f0f1f3}} th{{ba
 <b>{_money(d['fully_loaded']['per_successful_task_usd']) if d['fully_loaded']['per_successful_task_usd'] is not None else '–'} per successful task</b> ·
 at 1,000 tasks/month {_money(d['fully_loaded']['at_1000_tasks_usd'])} · at 10,000 {_money(d['fully_loaded']['at_10000_tasks_usd'])}</div>
 {_table(d['fully_loaded']['lines'], [('name', 'Cost line'), ('usd', 'USD'), ('basis', 'Measured or estimate')])}
+<h2>Pilot success metric (last {d['pilot']['days']} days)</h2>
+<div class="muted">{html.escape(d['pilot']['metric'])}: <b>{d['pilot']['workers_with_result']:,} of {d['pilot']['active_workers']:,}</b>
+active workers · {d['pilot']['results']:,} results · median {d['pilot']['median_minutes_to_first_result'] if d['pilot']['median_minutes_to_first_result'] is not None else '–'} min from a new worker's first message to her first result</div>
+{_table([{'kind': k, 'count': v} for k, v in d['pilot']['by_kind'].items()], [('kind', 'Result'), ('count', 'Count')])}
 <h2>By agent</h2>
 {_table(d['by_agent'], [('agent', 'Agent'), ('tasks', 'Tasks'), ('cost_usd', 'AI cost'), ('cost_per_task_usd', 'Per task')])}
 <h2>By AI use</h2>

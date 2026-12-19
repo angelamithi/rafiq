@@ -333,7 +333,11 @@ async def _process_message(
             await session.rollback()
             return await deliver([Outgoing(text=t("error", lang))])
 
-        for event, detail in result.get("events", []):
+        events = list(result.get("events", []))
+        # A ready-to-send letter or complaint is a pilot result too (app/ops/pilot.py).
+        if any(getattr(r, "draft_title", None) for r in result.get("replies", [])):
+            events.append(("draft_ready", ""))
+        for event, detail in events:
             await repo.audit(session, user.id, event, detail)
         from app.ops.usage import current_task
 

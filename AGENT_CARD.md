@@ -80,8 +80,9 @@ Every tool has a written allow-list per agent (`app/security/tool_policy.py`); t
 - **Fully loaded, last 30 days:** AI US$0.005 (measured, failed runs included) + WhatsApp templates US$0 (measured) + hosting US$12 (Rafiq's share of a KES 4,640 VPS, estimate) + team checking time US$20 (estimate) = about US$32, or **about US$0.20 per successful task** at today's small volume.
 - **At scale:** about US$0.06 at 1,000 tasks a month and **about US$0.04 at 10,000**. WhatsApp replies (US$0.0157 each beyond 1,000 free a month, from Oct 2026) become the main cost, not the AI. Live on /ops and the Impact tab, each line marked measured or estimate.
 - 94% of messages are answered by rules at US$0; hard AI cap of US$5 a day.
-- **Payer (proposed):** Kenya's State Department for Diaspora Affairs welfare budget, the same model as India's community welfare fund for its workers in the UAE. **Price:** KES 1,000 (about US$7.75) per active worker per year, free for the worker. **Margin:** about 41% on paid WhatsApp, about 93% on WhatsApp's free government/non-profit tier.
-- **Experiment:** written pilot commitment sought from the Embassy, the State Department and a diaspora leader by 31 Dec 2026; if fewer than 1 of 3 commits, the lead payer switches to UAE employers' worker-welfare budgets. No payments taken during the championship.
+- **Payer (proposed):** UAE worker-welfare charities that already run workers' rights campaigns with Dubai's Permanent Committee for Labour Affairs (Dubai Charity Association, Beit Al Khair Society, Emirates Red Crescent), with a migrant-worker foundation (e.g. Humanity United, the Freedom Fund) co-funding the pilot. Sending-country welfare funds (India, the Philippines, Kenya) can sponsor their own nationals. Rafiq serves every nationality; partners see anonymous totals only.
+- **Price:** AED 30 (about US$8.20) per active worker per year, free for the worker. **Margin:** about 44% on paid WhatsApp, about 94% on WhatsApp's free non-profit tier.
+- **Experiment:** written pilot commitment sought from the three charities and one foundation by 31 Jan 2027; if fewer than 1 of 4 commits, the lead payer switches to sending-country welfare funds, one nationality at a time. No payments taken during the championship.
 
 ## 10. Many users at once — *Demonstrated on the production server*
 
@@ -107,7 +108,7 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 ## 12. Testing: what broke and how we fixed it — *Demonstrated*
 
 **Evals:** 88 labelled conversations (complete, missing, unexpected, out-of-context, safety), each run 3 times. A case passes only if it passed all 3 times. Result: 88/88, the same every time. Judges can run them from the Impact tab.
-**Tests:** 763 automated tests, run after every change.
+**Tests:** 767 automated tests, run after every change.
 
 | What broke | Fix |
 |---|---|
@@ -127,16 +128,20 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 
 **Planned:** native-speaker review of Arabic, Hindi, Urdu and Tagalog (machine translation today) · results from real worker testing · a lawyer's review of each right · direct filing with MOHRE (no public API yet) · NGO and embassy referral partners.
 
-## 14. Limitations
+## 14. What Rafiq can't do (known limits, from testing)
 
-- **Guidance, not legal advice.** It explains the law and the steps; it can't represent anyone.
-- **UAE private-sector labour law.** Domestic workers fall under a different law that Rafiq covers in less detail; free-zone and government jobs aren't covered.
+- **It can't act for the worker.** It never contacts an employer, MOHRE or a recruiter, and can't file a complaint or a case; the worker sends every letter herself.
+- **Guidance, not legal advice.** It explains the law and the steps; it can't represent anyone or promise an outcome.
+- **UAE private-sector labour law only.** Domestic workers fall under a different law that Rafiq covers in less detail; free-zone and government jobs aren't covered.
+- **It can't verify an employer or recruiter.** The offer check flags warning signs (fees, visit visas, missing details); it can't confirm a company is real.
+- **Other languages are machine-translated.** Replies in Hindi, Urdu, Tagalog, Swahili and Arabic haven't been checked by native speakers or real users yet.
+- **With the AI switched off or over budget,** only short commands with typos are understood; longer, unusual sentences get the menu (found by the simulated personas).
+- **Photos and voice notes are read by AI** and can be misread; Rafiq shows what it read so the worker can correct it.
 - **Rules change.** Official sources are checked weekly, but a change can take a few days to reach Rafiq.
-- **Photos and voice notes are read by AI** and can be misread.
-- **Test conversations were written by the team**, so they show Rafiq does what it was designed to do, not yet how it does with every real message.
+- **No real-user evidence yet** (see section 16): tests and personas were written by the team.
 - Needs a phone with WhatsApp, Telegram or a browser, and data.
 
-## 15. Testers and feedback — *Explained (team testing + simulated personas); real users: not yet*
+## 15. Testers and feedback — *Explained (team testing + simulated personas); real users: not yet (see section 16)*
 
 **No outside testers yet.** Two kinds of testing so far, both labelled for what they are.
 
@@ -163,7 +168,44 @@ An alert on Telegram to the team for any error, the daily budget being reached, 
 
 **Next:** first 10 real users through the team's contacts in Dubai and Abu Dhabi. After the wage check and offer check, each is asked: did you understand the result, was anything confusing, would you use it again?
 
-## 16. Links
+## 16. Evidence: what we can claim, and its limits — *Demonstrated (tests); real users: planned*
+
+**Where our evidence sits on the ladder:** interviews ❌ (no structured interviews yet) · our own demos ✅ (184 messages of team use) · tests we wrote ✅ (88 conversations × 3 runs, 5 rule personas, 6 AI-played personas, load tests) · **real users doing real work ❌ (pilot planned)**. Only the last step can show that Rafiq *helps*; everything below shows it *works* on the cases we thought of.
+
+**Success metric, fixed before the pilot:** the share of workers who reach a result (a calculated figure, a contract or offer check, a ready-to-send draft, an evidence pack or a safety answer), and the median minutes from a new worker's first message to her first result. Counted automatically from event names in the audit log (no message text); only workers who still exist are counted, so test users drop out. Left out: menu browsing and general questions. Live on /ops and the Impact tab.
+
+**Baseline:** no comparison yet. In the pilot, before using Rafiq, each worker is asked: "Do you know how much you are owed and what to do next?" and "How long have you had this problem?". The same questions are asked after.
+
+**Claims, each with its count and its limit:**
+
+| Claim | Count | Limit |
+| --- | --- | --- |
+| Test conversations pass consistently | 88 of 88, in all 3 runs (264 runs) | Written by the team; mostly rules with the AI off |
+| Handles many people at once | 50 synthetic users, 460 messages, 0 errors, median reply 0.8 s (1 worker, live server, 7 Dec 2026) | One run; scripted messages answered by rules; excludes AI thinking time |
+| Rule personas reach a result | 2 of 5 before fixes, 5 of 5 after | Simulated, written by the team, AI off |
+| AI-played workers reach a result | *[x of 6 — run `scripts/simulate_users.py` on the server]* | Simulated: an AI playing users, not real people |
+| AI cost is tiny | US$0.005 for 184 messages in 30 days; 94% answered by rules | Mostly team testing traffic |
+
+**Misses we keep in:** the wage check missed "pay me 1000 … promised 1800"; typos failed with the AI off; a kept passport or "my boss hit me" on its own wasn't recognised; three quick messages were answered out of order across workers; the letter follow-up would have been cut off in WhatsApp templates. All fixed and now permanent tests (section 12).
+
+**Things that could distort the pilot (confounders and bias):** testers come through community groups the team knows (selection bias: more likely to read English and trust us); community leaders may also help them; December–January pay cycles and holidays; the team may answer questions in the testers' group. Each is noted next to the result.
+
+**Decisions from the evidence:**
+
+| Decision | What | Evidence |
+| --- | --- | --- |
+| **Keep** | Drafts only: the worker approves and sends every letter | No message has gone to a third party without her; it's the main trust answer |
+| **Keep** | Rules first, AI only to pick a topic | 94% of messages at US$0; consistent answers across 3 runs |
+| **Change** | How Rafiq understands real phrasing and typos | 3 of 5 simulated workers failed before the fixes |
+| **Narrow** | Pilot and pitch focus on four jobs: wage check, contract switch, offer check, safety | The strongest flows in testing; other tools (savings, remittance, renewals) stay in but out of the pilot |
+| **Stop** | Nothing yet | No evidence that a feature fails; revisit after the pilot |
+| **Business** | Payer widened from one nationality to UAE charities for all nationalities | Users are of every nationality; registered charities can operate in the UAE, unions can't |
+
+**Found vs assumed:** found: the problem is widespread (MOHRE data), the cost per task (measured), that it works technically (tests). Assumed: that workers will trust and use it, that charities will pay, the AED 30 price, and reach through community groups.
+
+**What makes Rafiq hard to copy:** a reviewed registry of official UAE facts with a weekly change monitor; casework flows built around UAE labour law (calculations, offer-vs-contract checks, drafts with the worker's figures); rules-first design that keeps it free to run; a growing test suite of real worker phrasing; and, with time, partner relationships and anonymous insight into which problems workers face most.
+
+## 17. Links
 
 - Demo: https://rafiq.afrivance.ai/demo (password given to judges)
 - WhatsApp: +254 708 110367 · Telegram: https://t.me/RafiqAfrivanceBot

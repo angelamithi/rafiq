@@ -71,7 +71,10 @@ async def compute(session: Any, days: int = 7) -> dict[str, Any]:
                           template_sends=int(tmpl_n), successful=window["successful_tasks"],
                           tasks=window["tasks"], whatsapp_tasks=wa_tasks)
 
+    from app.ops.pilot import compute as pilot_compute
+
     return {
+        "pilot": await pilot_compute(session, days=max(days, 1)),
         "fully_loaded": loaded,
         "today": {**await tasks_summary(today), "budget_usd": budget, "spent_usd": usd(spent),
                   "budget_used": round(spent / (budget * 1e6), 4) if budget > 0 else 0.0,

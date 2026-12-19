@@ -283,7 +283,16 @@ async def impact(request: Request) -> JSONResponse:
                                            "error_rate", "workers")}
         except ValueError:
             scale = None
-    return JSONResponse({"all_time": all_time, "last_30_days": last30, "eval": ev, "costs": costs, "scale": scale})
+    sim = None
+    raw = await _store.r.get("ops:simusers:last")       # written by scripts/simulate_users.py
+    if raw:
+        try:
+            x = json.loads(raw)
+            sim = {k: x.get(k) for k in ("ran_at", "personas", "reached", "median_turns", "stuck_replies", "rows")}
+        except ValueError:
+            sim = None
+    return JSONResponse({"all_time": all_time, "last_30_days": last30, "eval": ev, "costs": costs, "scale": scale,
+                         "pilot": ops.get("pilot"), "sim": sim})
 
 
 @router.get("/demo/api/tests", response_class=HTMLResponse)
